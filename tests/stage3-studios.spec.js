@@ -157,6 +157,35 @@ test('Product details open the preview and keep separate sticker layers per surf
   await expect(page.locator('[data-preview-size="10"]')).toHaveAttribute('aria-pressed','true');
 });
 
+test('Sticker sizes follow each mockup reference and wrap on the bottle',async({page})=>{
+  await page.goto('/#/preview');
+  const board=page.locator('#studio-preview-board');
+  const sticker=board.locator('#studio-placed-sticker');
+  const calibration={laptop:720/30.5/735,bottle:270/7.8/736,notebook:843/21/736,book:496/20/640};
+  for (const [surface,cmScale] of Object.entries(calibration)) {
+    await page.locator('#studio-preview-surface').selectOption(surface);
+    await page.locator('[data-preview-product="stk-anm-15"]').click();
+    await expect.poll(()=>sticker.locator('img').evaluate(img=>parseFloat(img.style.width))).toBeGreaterThan(110);
+    for (const size of [6,8,10]) {
+      await page.locator('[data-preview-size="'+size+'"]').click();
+      const measure=await sticker.evaluate(node=>{
+        const photo=node.parentElement.getBoundingClientRect();
+        const visual=node.getBoundingClientRect();
+        return {height:visual.height/photo.width,width:visual.width/photo.width,
+          flatWidth:parseFloat(node.style.getPropertyValue('--sticker-width'))/100};
+      });
+      expect(measure.height).toBeCloseTo(cmScale*size,2);
+      if (surface==='bottle') {
+        const bottleSpan=270/736;
+        const projected=bottleSpan*Math.sin(Math.min(Math.PI/2,measure.flatWidth/bottleSpan));
+        expect(measure.width).toBeCloseTo(projected,2);
+      } else {
+        expect(measure.width).toBeCloseTo(measure.flatWidth,2);
+      }
+    }
+  }
+});
+
 test('Preview supports all surfaces, drag, keyboard placement, undo, reset and separate purchase options',async({page})=>{
   await page.goto('/#/preview');
   await page.locator('[data-preview-product=stk-anm-15]').click();

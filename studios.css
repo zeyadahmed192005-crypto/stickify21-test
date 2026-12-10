@@ -52,7 +52,7 @@
 .preview-library-art { display:grid; place-items:center; inline-size:100%; block-size:3rem; }
 .preview-library-art img { max-inline-size:100%; max-block-size:3rem; object-fit:contain; }
 .preview-board { display:grid; place-items:center; position:relative; min-block-size:clamp(18rem,38vw,34rem); padding:.75rem; isolation:isolate; background:var(--raised); border-radius:.35rem; overflow:hidden; }
-.preview-sticker { position:absolute; z-index:2; left:var(--x); top:var(--y); width:var(--sticker-width); height:var(--sticker-height); transform:translate(-50%,-50%) rotate(var(--rotate)); display:grid; place-items:center; cursor:grab; touch-action:none; user-select:none; }
+.preview-sticker { position:absolute; z-index:2; left:var(--x); top:var(--y); width:var(--sticker-width); height:var(--sticker-height); transform:translate(-50%,-50%) scaleX(var(--squeeze,1)) rotate(var(--rotate)); display:grid; place-items:center; cursor:grab; touch-action:none; user-select:none; }
 .preview-sticker:active { cursor:grabbing; }
 .preview-sticker-art, .preview-sticker-crop { position:absolute; inset:0; pointer-events:none; }
 .preview-sticker-crop { overflow:hidden; }
@@ -134,7 +134,7 @@
 .preview-device { position:relative; aspect-ratio:var(--ratio,1.4); inline-size:min(100%,calc(var(--ratio,1.4) * 32rem)); background:#fff; border-radius:.5rem; overflow:hidden; box-shadow:0 1px 3px rgb(0 0 0 / .18); }
 [data-surface=phone] .preview-device { inline-size:min(100%,calc(var(--ratio) * 38rem)); }
 .preview-photo { position:absolute; inset:0; inline-size:100%; block-size:100%; object-fit:fill; user-select:none; -webkit-user-drag:none; pointer-events:none; }
-.preview-sticker-art { transform:scaleX(var(--squeeze,1)); filter:drop-shadow(0 1px 1.5px rgb(0 0 0 / .55)) drop-shadow(0 3px 4px rgb(0 0 0 / .25)); pointer-events:none; }
+.preview-sticker-art { filter:drop-shadow(0 1px 1.5px rgb(0 0 0 / .55)) drop-shadow(0 3px 4px rgb(0 0 0 / .25)); pointer-events:none; }
 .preview-sticker:focus-visible { outline:2px solid var(--brand-orange); outline-offset:2px; }
 
 .preview-label { font-size:.875rem; font-weight:600; margin-block-end:.25rem; }

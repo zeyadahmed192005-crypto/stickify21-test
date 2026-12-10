@@ -8,14 +8,14 @@ import { option, studioHeader } from './studioUi.js';
 const surfaces = {laptop:'studioLaptop',phone:'studioPhone',bottle:'studioBottle',notebook:'studioNotebook',book:'studioBook'};
 const MAX_STICKERS = 8;
 const STAGGER = [[0,0],[.13,-.1],[-.13,.1],[.13,.12],[-.13,-.12],[0,.18],[0,-.18],[.2,0]];
-// Use representative object widths and their visible spans in the source photos.
+// Measure a visible edge in each photo and give it a representative length in cm.
 // Regions describe usable placement areas, independent of the size calibration.
 const photos = {
-  laptop:{src:'assets/mockups/laptop.webp',w:735,h:526,region:[.03,.04,.97,.95],span:.982,widthCm:32,defaultCm:8,start:{x:.36,y:.55}},
-  phone:{src:'assets/mockups/phone.webp',w:736,h:920,region:[.32,.38,.69,.82],span:.414,widthCm:6.5,defaultCm:6,start:{x:.5,y:.6}},
-  bottle:{src:'assets/mockups/bottle.webp',w:736,h:1104,region:[.33,.29,.67,.86],span:.365,widthCm:8.5,defaultCm:8,start:{x:.5,y:.58},curve:{cx:.5,r:.18}},
-  notebook:{src:'assets/mockups/notebook.webp',w:736,h:1308,region:[.11,.16,.76,.78],span:.845,widthCm:15,defaultCm:8,start:{x:.42,y:.46}},
-  book:{src:'assets/mockups/book.webp',w:640,h:640,region:[.23,.08,.65,.80],span:.565,widthCm:15,defaultCm:8,start:{x:.44,y:.42}}
+  laptop:{src:'assets/mockups/laptop.webp',w:735,h:526,region:[.03,.04,.97,.95],pxPerCm:720/30.5,defaultCm:8,start:{x:.36,y:.55}},
+  phone:{src:'assets/mockups/phone.webp',w:736,h:920,region:[.32,.38,.69,.82],pxPerCm:.414*736/6.5,defaultCm:6,start:{x:.5,y:.6}},
+  bottle:{src:'assets/mockups/bottle.webp',w:736,h:1104,region:[.33,.33,.67,.86],pxPerCm:270/7.8,defaultCm:6,start:{x:.5,y:.59},curve:{cx:.5,r:135/736}},
+  notebook:{src:'assets/mockups/notebook.webp',w:736,h:1308,region:[.11,.16,.76,.78],pxPerCm:843/21,defaultCm:8,start:{x:.42,y:.46}},
+  book:{src:'assets/mockups/book.webp',w:640,h:640,region:[.23,.08,.65,.80],pxPerCm:496/20,defaultCm:8,start:{x:.44,y:.42}}
 };
 const ratio = surface => photos[surface].w/photos[surface].h;
 
@@ -70,7 +70,15 @@ export function createPreviewStudio(root, getProducts, openPurchase) {
   const items=()=>layers[surface];
   const selected=()=>items().find(item=>item.id===selectedId) || null;
   const artBounds=new Map();
-  const scaleOf=item=>item.cm*photos[surface].span/photos[surface].widthCm;
+  const scaleOf=item=>item.cm*photos[surface].pxPerCm/photos[surface].w;
+
+  function projectedWidth(width) {
+    const curve=photos[surface].curve;
+    if (!curve) return width;
+    const diameter=curve.r*2;
+    // A flat length becomes an arc. Only its front-facing chord is visible.
+    return diameter*Math.sin(Math.min(Math.PI/2,width/diameter));
+  }
 
   function footprint(item) {
     const {w,h}=artBounds.get(item.productId) ?? {w:1,h:1};
@@ -92,15 +100,16 @@ export function createPreviewStudio(root, getProducts, openPurchase) {
     const [x0,y0,x1,y1]=photo.region;
     item.rotation=((Math.round(item.rotation)%360)+360)%360;
     const {w,h}=footprint(item);
+    const halfWidth=projectedWidth(w)/2;
     const pin=(value,low,high)=>low>high?(low+high)/2:Math.min(high,Math.max(low,value));
-    item.x=pin(item.x,x0+w/2,x1-w/2);
+    item.x=pin(item.x,x0+halfWidth,x1-halfWidth);
     item.y=pin(item.y,y0+h/2,y1-h/2);
   }
 
   function fits(item) {
     const [x0,y0,x1,y1]=photos[surface].region;
     const {w,h}=footprint(item);
-    return w<=x1-x0 && h<=y1-y0;
+    return projectedWidth(w)<=x1-x0 && h<=y1-y0;
   }
 
   function add(productId) {
@@ -224,7 +233,8 @@ export function createPreviewStudio(root, getProducts, openPurchase) {
       if (photo.curve) {
         const angle=Math.max(-1.2,Math.min(1.2,(item.x-photo.curve.cx)/photo.curve.r));
         shownX=photo.curve.cx+photo.curve.r*Math.sin(angle);
-        squeeze=Math.max(.35,Math.cos(angle));
+        const {w}=footprint(item);
+        squeeze=projectedWidth(w)/w*Math.cos(angle);
       }
       const isSelected=item.id===selectedId;
       el.id=isSelected?'studio-placed-sticker':'';
