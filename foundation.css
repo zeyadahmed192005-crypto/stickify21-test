@@ -1,21 +1,21 @@
 ﻿/* Shared brand and semantic tokens for storefront and component previews. */
 :root {
   --brand-orange:#ff5000;
-  --ink:#171717;
-  --paper:#f7f4ee;
+  --ink:#0e0e10;
+  --paper:#fafafa;
   --white:#fff;
-  --paper-200:#e9e2d6;
-  --paper-300:#d8d0c3;
+  --paper-200:#f1f1f3;
+  --paper-300:#e4e4e7;
   --orange-light:#ff8a55;
   --orange-dark:#d94400;
-  --charcoal:#343434;
-  --neutral-border:#e8e5df;
+  --charcoal:#27272a;
+  --neutral-border:#e4e4e7;
   --canvas:var(--paper);
   --panel:var(--white);
   --raised:var(--paper-200);
   --copy:var(--ink);
-  --subtle:#56514a;
-  --line:#b2a89c;
+  --subtle:#52525b;
+  --line:#8a8a93;
   --accent-text:#a73700;
   --focus:#9b3100;
   --ok:#246142;
@@ -47,11 +47,11 @@
 :root[data-theme="dark"] {
   color-scheme:dark;
   --canvas:var(--ink);
-  --panel:#242424;
+  --panel:#18181b;
   --raised:var(--charcoal);
-  --copy:#faf6f0;
-  --subtle:#c7bfb5;
-  --line:#81786e;
+  --copy:#fafafa;
+  --subtle:#c4c4cc;
+  --line:#71717a;
   --accent-text:var(--orange-light);
   --focus:var(--orange-light);
   --ok:#80d1a6;

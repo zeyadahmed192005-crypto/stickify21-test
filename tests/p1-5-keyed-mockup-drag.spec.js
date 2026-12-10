@@ -16,7 +16,7 @@ test('preview keeps the placed element stable while position, rotation and scale
   await page.mouse.up();
   await expect.poll(()=>sticker.evaluate(node=>node.style.getPropertyValue('--x'))).not.toBe(initial.x);
   await page.locator('#studio-preview-rotate').press('ArrowRight');
-  await page.locator('#studio-preview-scale').press('ArrowRight');
+  await page.locator('[data-preview-size="10"]').click();
   const current=await sticker.evaluate(node=>({
     same:node===window.previewFixtureNode,transform:getComputedStyle(node).transform
   }));

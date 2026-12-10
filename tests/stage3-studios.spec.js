@@ -110,6 +110,41 @@ test('Admin configured print pricing drives checkout restrictions without changi
   await expect(page.locator('#pay-vodafone')).toBeDisabled();
 });
 
+test('Product details open the preview and keep separate sticker layers per surface',async({page})=>{
+  await page.goto('/#/product/stk-anm-15');
+  await page.locator('#product-detail-modal').getByRole('button',{name:'Preview on Device'}).click();
+  await expect(page).toHaveURL(/#\/preview$/);
+  const board=page.locator('#studio-preview-board');
+  const layers=board.locator('.preview-sticker');
+  await expect(layers).toHaveCount(1);
+  await expect(layers.first()).toHaveAttribute('data-product-id','stk-anm-15');
+  await page.locator('[data-preview-product="stk-anm-15"]').click();
+  await expect(layers).toHaveCount(2);
+  await page.locator('#studio-preview-surface').selectOption('phone');
+  await expect(layers).toHaveCount(0);
+  await page.locator('[data-preview-product="stk-anm-15"]').click();
+  await page.locator('[data-preview-size="10"]').click();
+  await page.locator('#studio-preview-rotate').fill('45');
+  const fits=await board.evaluate(board=>{
+    const photo=board.querySelector('.preview-photo').getBoundingClientRect();
+    const sticker=board.querySelector('.preview-sticker').getBoundingClientRect();
+    return sticker.left>=photo.left+.32*photo.width-1 && sticker.right<=photo.left+.69*photo.width+1
+      && sticker.top>=photo.top+.38*photo.height-1 && sticker.bottom<=photo.top+.82*photo.height+1;
+  });
+  expect(fits).toBe(true);
+  await page.locator('#studio-preview-surface').selectOption('laptop');
+  await expect(layers).toHaveCount(2);
+  await page.locator('[data-preview-action=remove]').click();
+  await expect(layers).toHaveCount(1);
+  await page.locator('[data-preview-action=undo]').click();
+  await expect(layers).toHaveCount(2);
+  await page.locator('[data-preview-action=clear]').click();
+  await expect(layers).toHaveCount(0);
+  await page.locator('#studio-preview-surface').selectOption('phone');
+  await expect(layers).toHaveCount(1);
+  await expect(page.locator('[data-preview-size="10"]')).toHaveAttribute('aria-pressed','true');
+});
+
 test('Preview supports all surfaces, drag, keyboard placement, undo, reset and separate purchase options',async({page})=>{
   await page.goto('/#/preview');
   await page.locator('[data-preview-product=stk-anm-15]').click();
@@ -118,21 +153,26 @@ test('Preview supports all surfaces, drag, keyboard placement, undo, reset and s
   for(const surface of ['phone','bottle','notebook','book','laptop']){
     await page.locator('#studio-preview-surface').selectOption(surface);
     await expect(page.locator('#studio-preview-board')).toHaveAttribute('data-surface',surface);
+    const photo=page.locator('#studio-preview-photo');
+    await expect(photo).toHaveAttribute('src','assets/mockups/'+surface+'.webp');
+    await expect.poll(()=>photo.evaluate(image=>image.naturalWidth)).toBeGreaterThan(0);
   }
+  const start=await sticker.evaluate(node=>node.style.getPropertyValue('--x'));
   const rect=await sticker.boundingBox();
   await page.mouse.move(rect.x+rect.width/2,rect.y+rect.height/2);
   await page.mouse.down();
   await page.mouse.move(rect.x+rect.width/2+28,rect.y+rect.height/2+12,{steps:5});
   await page.mouse.up();
   const shifted=await sticker.evaluate(node=>node.style.getPropertyValue('--x'));
-  expect(shifted).not.toBe('50%');
+  expect(shifted).not.toBe(start);
   await sticker.press('ArrowLeft');
   expect(await sticker.evaluate(node=>node.style.getPropertyValue('--x'))).not.toBe(shifted);
   await page.getByRole('button',{name:'Undo',exact:true}).click();
   expect(await sticker.evaluate(node=>node.style.getPropertyValue('--x'))).toBe(shifted);
   await page.getByRole('button',{name:'Reset placement'}).click();
-  await expect(page.locator('#studio-scale-value')).toHaveText('25%');
-  await page.locator('#studio-preview-scale').press('ArrowRight');
+  expect(await sticker.evaluate(node=>node.style.getPropertyValue('--x'))).toBe(start);
+  await expect(page.locator('[data-preview-size="8"]')).toHaveAttribute('aria-pressed','true');
+  await page.locator('[data-preview-size="10"]').click();
   await page.locator('#studio-preview-rotate').press('ArrowRight');
   await page.getByRole('button',{name:'Choose purchase options'}).click();
   const detail=page.locator('#product-detail-modal');
@@ -140,7 +180,7 @@ test('Preview supports all surfaces, drag, keyboard placement, undo, reset and s
   await detail.locator('[data-detail-size=large]').click();
   await detail.locator('[data-detail-finish=glossy]').click();
   await detail.getByRole('button',{name:'Add to Cart'}).click();
-  expect((await cart(page))[0]).toMatchObject({sizeKey:'large',finish:'glossy',preview:{surface:'laptop',scale:.26,rotation:1}});
+  expect((await cart(page))[0]).toMatchObject({sizeKey:'large',finish:'glossy',preview:{surface:'laptop',sizeCm:10,scale:.32,rotation:1}});
   await page.keyboard.press('Escape');
   await page.goto('/#/size-guide');
   await expect(page.locator('.guide-stickers figure')).toHaveCount(3);
