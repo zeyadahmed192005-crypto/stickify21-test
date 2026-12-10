@@ -16,9 +16,12 @@ const AUTH_KEYS_DB_VERSION = 1;
 const AUTH_KEYS_STORE = 'signing_keys';
 const SESSION_HMAC_KEY_ID = 'session_hmac_key';
 
-function isLocalDemoOrigin() {
-  return typeof location !== 'undefined' && ['http:', 'https:'].includes(location.protocol)
-    && ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname);
+function isDemoOrigin() {
+  if (typeof location === 'undefined') return false;
+  if (['http:', 'https:'].includes(location.protocol)
+    && ['127.0.0.1', 'localhost', '[::1]'].includes(location.hostname)) return true;
+  return location.protocol === 'https:' && location.hostname.endsWith('.app.github.dev')
+    && globalThis.document?.querySelector('meta[name="stickify21-demo-origin"]')?.content === location.origin;
 }
 
 function openAuthKeysDb() {
@@ -244,7 +247,7 @@ export function clearRateLimit() {
  * Initialize default passcode if not set
  */
 export async function ensureAdminPasscodeInitialized() {
-  if (!isLocalDemoOrigin()) return null;
+  if (!isDemoOrigin()) return null;
   let existingHash = localStorage.getItem(STORAGE_HASH_KEY);
   if (!existingHash) {
     const defaultHash = await hashPasscode('2121', AUTH_CONFIG.SALT);
@@ -261,7 +264,7 @@ export async function ensureAdminPasscodeInitialized() {
  * @returns {Promise<{ success: boolean, error?: string }>}
  */
 export async function verifyAdminPasscode(enteredPasscode) {
-  if (!isLocalDemoOrigin()) return { success: false, error: 'Local demo access only.' };
+  if (!isDemoOrigin()) return { success: false, error: 'Local demo access only.' };
   const status = getRateLimitStatus();
   if (status.isLocked) {
     const remainingMins = Math.ceil(status.remainingMs / 60000);
@@ -344,7 +347,7 @@ export async function changeAdminPasscode(oldPasscode, newPasscode) {
  * @returns {Promise<boolean>}
  */
 export async function verifyAdminSession() {
-  if (!isLocalDemoOrigin()) return false;
+  if (!isDemoOrigin()) return false;
   try {
     const raw = localStorage.getItem(STORAGE_SESSION_KEY);
     if (!raw) return false;
@@ -408,7 +411,7 @@ export async function verifyAdminSession() {
  * @returns {boolean}
  */
 export function isAdminAuthenticated() {
-  if (!isLocalDemoOrigin()) return false;
+  if (!isDemoOrigin()) return false;
   try {
     const raw = localStorage.getItem(STORAGE_SESSION_KEY);
     if (!raw) return false;

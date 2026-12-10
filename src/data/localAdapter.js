@@ -71,11 +71,24 @@ function withOrderStoreLock(action) {
     : action();
 }
 
-const seedStore=()=>({
-  products:SEED_PRODUCTS,categories:SEED_CATEGORIES,coupons:SEED_COUPONS,showcase:SEED_SHOWCASE,orders:[],customRequests:[],
-  settings:{brandName:CONFIG.BRAND_NAME,whatsappNumber:CONFIG.WHATSAPP_NUMBER,freeShippingThreshold:CONFIG.FREE_SHIPPING_THRESHOLD},
-  schemaVersion:CURRENT_SCHEMA_VERSION,
-});
+const seedStore=()=>{
+  const hostedDemo=globalThis.document?.querySelector('meta[name="stickify21-demo-origin"]')?.content === globalThis.location?.origin
+    && globalThis.location?.hostname.endsWith('.app.github.dev');
+  const sampleOrder={
+    id:'S21-DEMO-0001', demoCheckout:true, status:'pending', paymentMethod:'cod', total:75,
+    date:new Date().toISOString(), customer:{name:'Demo Customer', city:'Demo City', address:'42 Sample Street'},
+    lines:[{type:'sticker',sku:'DEMO-STICKER',nameEn:'Sample vinyl sticker',quantity:3,price:25,total:75}],
+  };
+  const settings={
+    brandName:CONFIG.BRAND_NAME,whatsappNumber:hostedDemo?'0':CONFIG.WHATSAPP_NUMBER,
+    freeShippingThreshold:CONFIG.FREE_SHIPPING_THRESHOLD,
+  };
+  if (hostedDemo) settings.paymentAccounts=[];
+  return {
+    products:SEED_PRODUCTS,categories:SEED_CATEGORIES,coupons:SEED_COUPONS,showcase:SEED_SHOWCASE,
+    orders:hostedDemo?[sampleOrder]:[],customRequests:[],settings,schemaVersion:CURRENT_SCHEMA_VERSION,
+  };
+};
 
 const DB_NAME = 'stickify21_assets_db';
 const DB_VERSION = 1;

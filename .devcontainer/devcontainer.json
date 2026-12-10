@@ -1,0 +1,12 @@
+{
+  "name": "STICKIFY 21 Admin Demo",
+  "image": "mcr.microsoft.com/devcontainers/python:1-3.12-bookworm",
+  "forwardPorts": [3000],
+  "portsAttributes": {
+    "3000": {
+      "label": "STICKIFY 21 Admin Demo",
+      "onAutoForward": "notify"
+    }
+  },
+  "postStartCommand": "nohup python3 scripts/server.py 3000 --codespaces-admin </dev/null >/tmp/stickify21-admin.log 2>&1 &"
+}
