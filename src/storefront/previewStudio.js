@@ -12,7 +12,7 @@ const STAGGER = [[0,0],[.13,-.1],[-.13,.1],[.13,.12],[-.13,-.12],[0,.18],[0,-.18
 // Regions describe usable placement areas, independent of the size calibration.
 const photos = {
   laptop:{src:'assets/mockups/laptop.webp',w:735,h:526,region:[.03,.04,.97,.95],span:.982,widthCm:32,defaultCm:8,start:{x:.36,y:.55}},
-  phone:{src:'assets/mockups/phone.webp',w:736,h:920,region:[.32,.38,.69,.82],span:.414,widthCm:7.8,defaultCm:6,start:{x:.5,y:.6}},
+  phone:{src:'assets/mockups/phone.webp',w:736,h:920,region:[.32,.38,.69,.82],span:.414,widthCm:6.5,defaultCm:6,start:{x:.5,y:.6}},
   bottle:{src:'assets/mockups/bottle.webp',w:736,h:1104,region:[.33,.29,.67,.86],span:.365,widthCm:8.5,defaultCm:8,start:{x:.5,y:.58},curve:{cx:.5,r:.18}},
   notebook:{src:'assets/mockups/notebook.webp',w:736,h:1308,region:[.11,.16,.76,.78],span:.845,widthCm:15,defaultCm:8,start:{x:.42,y:.46}},
   book:{src:'assets/mockups/book.webp',w:640,h:640,region:[.23,.08,.65,.80],span:.565,widthCm:15,defaultCm:8,start:{x:.44,y:.42}}

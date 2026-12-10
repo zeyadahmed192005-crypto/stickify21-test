@@ -133,9 +133,12 @@ test('Product details open the preview and keep separate sticker layers per surf
     const box=node.getBoundingClientRect();
     return Math.max(box.width,box.height)/node.parentElement.getBoundingClientRect().width;
   });
-  expect(await physicalScale()).toBeCloseTo(.414*10/7.8,2);
+  const phoneCoverage=await phoneSticker.evaluate(node=>
+    node.getBoundingClientRect().height/(node.parentElement.getBoundingClientRect().height*.69));
+  expect(phoneCoverage).toBeGreaterThan(.70);
+  expect(await physicalScale()).toBeCloseTo(.414*10/6.5,2);
   await page.locator('[data-preview-size="6"]').click();
-  expect(await physicalScale()).toBeCloseTo(.414*6/7.8,2);
+  expect(await physicalScale()).toBeCloseTo(.414*6/6.5,2);
   await expect(phoneSticker).toHaveCSS('outline-style','none');
   await phoneSticker.focus();
   await phoneSticker.press('ArrowLeft');

@@ -132,6 +132,7 @@
 .delivery-owner-rows label:has([type=checkbox]) { display:flex; align-items:center; gap:.35rem; }
 
 .preview-device { position:relative; aspect-ratio:var(--ratio,1.4); inline-size:min(100%,calc(var(--ratio,1.4) * 32rem)); background:#fff; border-radius:.5rem; overflow:hidden; box-shadow:0 1px 3px rgb(0 0 0 / .18); }
+[data-surface=phone] .preview-device { inline-size:min(100%,calc(var(--ratio) * 38rem)); }
 .preview-photo { position:absolute; inset:0; inline-size:100%; block-size:100%; object-fit:fill; user-select:none; -webkit-user-drag:none; pointer-events:none; }
 .preview-sticker-art { transform:scaleX(var(--squeeze,1)); filter:drop-shadow(0 1px 1.5px rgb(0 0 0 / .55)) drop-shadow(0 3px 4px rgb(0 0 0 / .25)); pointer-events:none; }
 .preview-sticker:focus-visible { outline:2px solid var(--brand-orange); outline-offset:2px; }
