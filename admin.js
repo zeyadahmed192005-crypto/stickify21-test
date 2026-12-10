@@ -1,3 +1,4 @@
+import { mountDemoAssetExport } from './src/admin/demoAssetExport.js';
 import { mountPolicyEditor } from './src/admin/policyEditor.js';
 import { mountGalleryEditor } from './src/admin/galleryEditor.js';
 import { openOverlay, closeOverlay, closeAllOverlays } from './src/core/overlay.js';
@@ -81,6 +82,7 @@ export async function initAdmin() {
   if (language==='ar') {
     document.querySelectorAll('[data-admin-ar]').forEach(el=>{el.textContent=el.dataset.adminAr;});
   }
+  mountDemoAssetExport(document.getElementById('export-demo-assets'), verifyAdminSession);
   document.querySelectorAll('[data-admin-language]').forEach(button=>{
     button.lang=adminText('ar','en');
     button.addEventListener('click',()=>{

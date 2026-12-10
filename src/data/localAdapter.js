@@ -157,6 +157,19 @@ export async function getAssetFromIndexedDb(id) {
   }
 }
 
+export async function listLocalAssets() {
+  const db = await openAssetsDb();
+  try {
+    return await new Promise((resolve, reject) => {
+      const request = db.transaction(ASSETS_STORE, 'readonly').objectStore(ASSETS_STORE).getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  } finally {
+    db.close();
+  }
+}
+
 /**
  * Compress image client-side to max 1000px WebP
  * @param {File|Blob} file
