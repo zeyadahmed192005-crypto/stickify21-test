@@ -8,5 +8,5 @@
       "onAutoForward": "notify"
     }
   },
-  "postStartCommand": "nohup python3 scripts/server.py 3000 --codespaces-admin </dev/null >/tmp/stickify21-admin.log 2>&1 &"
+  "postStartCommand": ["bash", ".devcontainer/start-admin.sh"]
 }
