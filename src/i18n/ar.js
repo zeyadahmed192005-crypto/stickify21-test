@@ -193,6 +193,7 @@ export const AR = {
   studioDown: "حرّك لتحت",
   studioLeft: "حرّك لليسار",
   studioRight: "حرّك لليمين",
+  studioStickerDoesNotFit: "الاستيكر بالمقاس أو الزاوية دي بيطلع برّه مساحة السطح.",
   studioStickerSize: "مقاس الاستيكر",
   studioRemoveSelected: "احذف المحدد",
   studioClearAll: "امسح الكل",

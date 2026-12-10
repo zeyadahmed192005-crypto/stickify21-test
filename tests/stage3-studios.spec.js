@@ -125,13 +125,22 @@ test('Product details open the preview and keep separate sticker layers per surf
   await page.locator('[data-preview-product="stk-anm-15"]').click();
   await page.locator('[data-preview-size="10"]').click();
   await page.locator('#studio-preview-rotate').fill('45');
-  const fits=await board.evaluate(board=>{
-    const photo=board.querySelector('.preview-photo').getBoundingClientRect();
-    const sticker=board.querySelector('.preview-sticker').getBoundingClientRect();
-    return sticker.left>=photo.left+.32*photo.width-1 && sticker.right<=photo.left+.69*photo.width+1
-      && sticker.top>=photo.top+.38*photo.height-1 && sticker.bottom<=photo.top+.82*photo.height+1;
+  await expect(page.locator('#studio-preview-status')).toContainText('extends beyond this surface');
+  await page.locator('#studio-preview-rotate').fill('0');
+  const phoneSticker=board.locator('#studio-placed-sticker');
+  await expect.poll(()=>phoneSticker.locator('img').evaluate(img=>parseFloat(img.style.width))).toBeGreaterThan(110);
+  const physicalScale=()=>phoneSticker.evaluate(node=>{
+    const box=node.getBoundingClientRect();
+    return Math.max(box.width,box.height)/node.parentElement.getBoundingClientRect().width;
   });
-  expect(fits).toBe(true);
+  expect(await physicalScale()).toBeCloseTo(.414*10/7.8,2);
+  await page.locator('[data-preview-size="6"]').click();
+  expect(await physicalScale()).toBeCloseTo(.414*6/7.8,2);
+  await expect(phoneSticker).toHaveCSS('outline-style','none');
+  await phoneSticker.focus();
+  await phoneSticker.press('ArrowLeft');
+  await expect(phoneSticker).toHaveCSS('outline-style','solid');
+  await page.locator('[data-preview-size="10"]').click();
   await page.locator('#studio-preview-surface').selectOption('laptop');
   await expect(layers).toHaveCount(2);
   await page.locator('[data-preview-action=remove]').click();
@@ -180,7 +189,7 @@ test('Preview supports all surfaces, drag, keyboard placement, undo, reset and s
   await detail.locator('[data-detail-size=large]').click();
   await detail.locator('[data-detail-finish=glossy]').click();
   await detail.getByRole('button',{name:'Add to Cart'}).click();
-  expect((await cart(page))[0]).toMatchObject({sizeKey:'large',finish:'glossy',preview:{surface:'laptop',sizeCm:10,scale:.32,rotation:1}});
+  expect((await cart(page))[0]).toMatchObject({sizeKey:'large',finish:'glossy',preview:{surface:'laptop',sizeCm:10,rotation:1}});
   await page.keyboard.press('Escape');
   await page.goto('/#/size-guide');
   await expect(page.locator('.guide-stickers figure')).toHaveCount(3);

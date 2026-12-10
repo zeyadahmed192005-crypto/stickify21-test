@@ -1,4 +1,4 @@
-﻿/* Workspace layout and shared studio controls. */
+/* Workspace layout and shared studio controls. */
 .studio-page { padding-block:clamp(1rem,3vw,2.5rem) var(--space-16); }
 .studio-page :focus-visible { outline:2px solid var(--focus); outline-offset:3px; }
 .studio-heading { display:flex; flex-wrap:wrap; align-items:end; justify-content:space-between; gap:var(--space-4); border-block-end:1px solid var(--line); padding-block-end:var(--space-6); margin-block-end:var(--space-6); }
@@ -52,9 +52,11 @@
 .preview-library-art { display:grid; place-items:center; inline-size:100%; block-size:3rem; }
 .preview-library-art img { max-inline-size:100%; max-block-size:3rem; object-fit:contain; }
 .preview-board { display:grid; place-items:center; position:relative; min-block-size:clamp(18rem,38vw,34rem); padding:.75rem; isolation:isolate; background:var(--raised); border-radius:.35rem; overflow:hidden; }
-.preview-sticker { position:absolute; z-index:2; left:var(--x); top:var(--y); width:var(--scale); aspect-ratio:1; transform:translate(-50%,-50%) rotate(var(--rotate)); display:grid; place-items:center; cursor:grab; touch-action:none; min-inline-size:24px; user-select:none; }
+.preview-sticker { position:absolute; z-index:2; left:var(--x); top:var(--y); width:var(--sticker-width); height:var(--sticker-height); transform:translate(-50%,-50%) rotate(var(--rotate)); display:grid; place-items:center; cursor:grab; touch-action:none; user-select:none; }
 .preview-sticker:active { cursor:grabbing; }
-.preview-sticker img { width:100%; height:100%; min-height:0; object-fit:contain; pointer-events:none; }
+.preview-sticker-art, .preview-sticker-crop { position:absolute; inset:0; pointer-events:none; }
+.preview-sticker-crop { overflow:hidden; }
+.preview-sticker img { position:absolute; inline-size:100%; block-size:100%; max-inline-size:none; object-fit:contain; }
 .preview-position, .preview-history { display:flex; gap:.3rem; flex-wrap:wrap; }
 .preview-controls output { color:var(--subtle); text-align:end; }
 .preview-controls input[type=range] { min-block-size:44px; }
@@ -131,7 +133,7 @@
 
 .preview-device { position:relative; aspect-ratio:var(--ratio,1.4); inline-size:min(100%,calc(var(--ratio,1.4) * 32rem)); background:#fff; border-radius:.5rem; overflow:hidden; box-shadow:0 1px 3px rgb(0 0 0 / .18); }
 .preview-photo { position:absolute; inset:0; inline-size:100%; block-size:100%; object-fit:fill; user-select:none; -webkit-user-drag:none; pointer-events:none; }
-.preview-sticker img { transform:scaleX(var(--squeeze,1)); filter:drop-shadow(0 1px 1.5px rgb(0 0 0 / .55)) drop-shadow(0 3px 4px rgb(0 0 0 / .25)); pointer-events:none; }
+.preview-sticker-art { transform:scaleX(var(--squeeze,1)); filter:drop-shadow(0 1px 1.5px rgb(0 0 0 / .55)) drop-shadow(0 3px 4px rgb(0 0 0 / .25)); pointer-events:none; }
 .preview-sticker:focus-visible { outline:2px solid var(--brand-orange); outline-offset:2px; }
 
 .preview-label { font-size:.875rem; font-weight:600; margin-block-end:.25rem; }
@@ -141,7 +143,6 @@
 .preview-placed { display:grid; gap:.3rem; max-block-size:9rem; overflow:auto; }
 .preview-placed-item { display:flex; gap:.4rem; align-items:center; min-block-size:44px; padding:.3rem .6rem; text-align:start; background:var(--canvas); color:var(--copy); border:1px solid var(--line); border-radius:.35rem; font-size:.8125rem; }
 .preview-placed-item span:nth-child(2) { flex:1; min-inline-size:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.preview-sticker.is-selected { outline:2px dashed var(--brand-orange); outline-offset:3px; }
 .preview-placed, .preview-controls > * { min-inline-size:0; }
 .preview-placed-item { inline-size:100%; min-inline-size:0; box-sizing:border-box; }
 .preview-placed-item bdi { flex:none; }

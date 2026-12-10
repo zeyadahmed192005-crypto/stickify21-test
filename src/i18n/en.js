@@ -193,6 +193,7 @@ export const EN = {
   studioDown: "Move down",
   studioLeft: "Move left",
   studioRight: "Move right",
+  studioStickerDoesNotFit: "This sticker extends beyond this surface at this size or angle.",
   studioStickerSize: "Sticker size",
   studioRemoveSelected: "Remove selected",
   studioClearAll: "Clear all",

@@ -7,17 +7,53 @@ import { option, studioHeader } from './studioUi.js';
 
 const surfaces = {laptop:'studioLaptop',phone:'studioPhone',bottle:'studioBottle',notebook:'studioNotebook',book:'studioBook'};
 const MAX_STICKERS = 8;
-const largestSize = Math.max(...CONFIG.STICKER_SIZES.map(size=>size.sizeCm));
 const STAGGER = [[0,0],[.13,-.1],[-.13,.1],[.13,.12],[-.13,-.12],[0,.18],[0,-.18],[.2,0]];
-// Real product photos. Regions are fractions of the photo where a sticker may sit.
+// Use representative object widths and their visible spans in the source photos.
+// Regions describe usable placement areas, independent of the size calibration.
 const photos = {
-  laptop:{src:'assets/mockups/laptop.webp',w:735,h:526,region:[.03,.04,.97,.95],perCm:0.032,defaultCm:8,start:{x:.36,y:.55}},
-  phone:{src:'assets/mockups/phone.webp',w:736,h:920,region:[.32,.38,.69,.82],perCm:0.056,defaultCm:6,start:{x:.5,y:.6}},
-  bottle:{src:'assets/mockups/bottle.webp',w:736,h:1104,region:[.33,.29,.67,.86],perCm:0.038,defaultCm:8,start:{x:.5,y:.58},curve:{cx:.5,r:.18}},
-  notebook:{src:'assets/mockups/notebook.webp',w:736,h:1308,region:[.11,.16,.76,.78],perCm:0.056,defaultCm:8,start:{x:.42,y:.46}},
-  book:{src:'assets/mockups/book.webp',w:640,h:640,region:[.23,.08,.65,.80],perCm:0.043,defaultCm:8,start:{x:.44,y:.42}}
+  laptop:{src:'assets/mockups/laptop.webp',w:735,h:526,region:[.03,.04,.97,.95],span:.982,widthCm:32,defaultCm:8,start:{x:.36,y:.55}},
+  phone:{src:'assets/mockups/phone.webp',w:736,h:920,region:[.32,.38,.69,.82],span:.414,widthCm:7.8,defaultCm:6,start:{x:.5,y:.6}},
+  bottle:{src:'assets/mockups/bottle.webp',w:736,h:1104,region:[.33,.29,.67,.86],span:.365,widthCm:8.5,defaultCm:8,start:{x:.5,y:.58},curve:{cx:.5,r:.18}},
+  notebook:{src:'assets/mockups/notebook.webp',w:736,h:1308,region:[.11,.16,.76,.78],span:.845,widthCm:15,defaultCm:8,start:{x:.42,y:.46}},
+  book:{src:'assets/mockups/book.webp',w:640,h:640,region:[.23,.08,.65,.80],span:.565,widthCm:15,defaultCm:8,start:{x:.44,y:.42}}
 };
 const ratio = surface => photos[surface].w/photos[surface].h;
+
+// Measure the visible design without modifying the catalog image.
+function artworkBounds(image) {
+  const scale=Math.min(1,256/Math.max(image.naturalWidth,image.naturalHeight));
+  const canvas=document.createElement('canvas');
+  const width=canvas.width=Math.max(1,Math.round(image.naturalWidth*scale));
+  const height=canvas.height=Math.max(1,Math.round(image.naturalHeight*scale));
+  let left=width,top=height,right=0,bottom=0;
+  try {
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(image,0,0,width,height);
+    const pixels=ctx.getImageData(0,0,width,height).data;
+    for (let y=0;y<height;y++) {
+      for (let x=0;x<width;x++) {
+        if (pixels[(y*width+x)*4+3]<16) continue;
+        left=Math.min(left,x);
+        top=Math.min(top,y);
+        right=Math.max(right,x+1);
+        bottom=Math.max(bottom,y+1);
+      }
+    }
+  } catch {
+    // Cross-origin artwork still uses its natural aspect ratio.
+  }
+  if (left>=right || top>=bottom) {left=top=0;right=width;bottom=height;}
+  const visibleWidth=(right-left)/width;
+  const visibleHeight=(bottom-top)/height;
+  const artWidth=visibleWidth*image.naturalWidth;
+  const artHeight=visibleHeight*image.naturalHeight;
+  const longSide=Math.max(artWidth,artHeight);
+  return {
+    w:artWidth/longSide,h:artHeight/longSide,
+    left:-left/(right-left)*100,top:-top/(bottom-top)*100,
+    imageWidth:100/visibleWidth,imageHeight:100/visibleHeight,
+  };
+}
 
 export function createPreviewStudio(root, getProducts, openPurchase) {
   let surface='laptop';
@@ -33,12 +69,16 @@ export function createPreviewStudio(root, getProducts, openPurchase) {
 
   const items=()=>layers[surface];
   const selected=()=>items().find(item=>item.id===selectedId) || null;
-  function scaleOf(item) {
-    const photo=photos[surface];
-    const [x0,y0,x1,y1]=photo.region;
-    // Leave room for the largest square sticker at any rotation.
-    const fitPerCm=Math.min(x1-x0,(y1-y0)/ratio(surface))/(largestSize*Math.SQRT2);
-    return item.cm*Math.min(photo.perCm,fitPerCm);
+  const artBounds=new Map();
+  const scaleOf=item=>item.cm*photos[surface].span/photos[surface].widthCm;
+
+  function footprint(item) {
+    const {w,h}=artBounds.get(item.productId) ?? {w:1,h:1};
+    const angle=item.rotation*Math.PI/180;
+    const cos=Math.abs(Math.cos(angle));
+    const sin=Math.abs(Math.sin(angle));
+    const scale=scaleOf(item);
+    return {w:scale*(w*cos+h*sin),h:scale*(w*sin+h*cos)*ratio(surface)};
   }
 
   function remember() {
@@ -51,11 +91,16 @@ export function createPreviewStudio(root, getProducts, openPurchase) {
     const photo=photos[surface];
     const [x0,y0,x1,y1]=photo.region;
     item.rotation=((Math.round(item.rotation)%360)+360)%360;
-    const angle=item.rotation*Math.PI/180;
-    const halfW=scaleOf(item)*(Math.abs(Math.cos(angle))+Math.abs(Math.sin(angle)))/2;
-    const halfH=halfW*ratio(surface);
-    item.x=Math.min(x1-halfW,Math.max(x0+halfW,item.x));
-    item.y=Math.min(y1-halfH,Math.max(y0+halfH,item.y));
+    const {w,h}=footprint(item);
+    const pin=(value,low,high)=>low>high?(low+high)/2:Math.min(high,Math.max(low,value));
+    item.x=pin(item.x,x0+w/2,x1-w/2);
+    item.y=pin(item.y,y0+h/2,y1-h/2);
+  }
+
+  function fits(item) {
+    const [x0,y0,x1,y1]=photos[surface].region;
+    const {w,h}=footprint(item);
+    return w<=x1-x0 && h<=y1-y0;
   }
 
   function add(productId) {
@@ -162,7 +207,17 @@ export function createPreviewStudio(root, getProducts, openPurchase) {
       }
       if (el.dataset.productId!==item.productId) {
         el.dataset.productId=item.productId;
-        el.innerHTML=artwork(product,{eager:true});
+        el.innerHTML='<span class="preview-sticker-art"><span class="preview-sticker-crop">'+artwork(product,{eager:true})+'</span></span>';
+        const art=el.querySelector('img');
+        if (art && !artBounds.has(product.id)) {
+          art.decode().then(()=>{
+            if (!artBounds.has(product.id)) artBounds.set(product.id,artworkBounds(art));
+            if (el.isConnected) {
+              items().filter(sticker=>sticker.productId===product.id).forEach(place);
+              paint();
+            }
+          }).catch(()=>{});
+        }
         el.setAttribute('aria-label',t('studioMoveArtwork',{name:productName(product)}));
       }
       let shownX=item.x, squeeze=1;
@@ -173,13 +228,22 @@ export function createPreviewStudio(root, getProducts, openPurchase) {
       }
       const isSelected=item.id===selectedId;
       el.id=isSelected?'studio-placed-sticker':'';
-      el.classList.toggle('is-selected',isSelected);
       el.setAttribute('aria-pressed',String(isSelected));
       el.style.zIndex=isSelected?4:2;
       el.style.setProperty('--squeeze',squeeze);
       el.style.setProperty('--x',shownX*100+'%');
       el.style.setProperty('--y',item.y*100+'%');
-      el.style.setProperty('--scale',scaleOf(item)*100+'%');
+      const bounds=artBounds.get(item.productId);
+      const scale=scaleOf(item);
+      el.style.setProperty('--sticker-width',scale*(bounds?.w ?? 1)*100+'%');
+      el.style.setProperty('--sticker-height',scale*(bounds?.h ?? 1)*ratio(surface)*100+'%');
+      const art=el.querySelector('img');
+      if (art && bounds) {
+        art.style.left=bounds.left+'%';
+        art.style.top=bounds.top+'%';
+        art.style.width=bounds.imageWidth+'%';
+        art.style.height=bounds.imageHeight+'%';
+      }
       el.style.setProperty('--rotate',item.rotation+'deg');
     });
     stale.forEach(el=>el.remove());
@@ -207,7 +271,7 @@ export function createPreviewStudio(root, getProducts, openPurchase) {
     list.hidden=!html;
     if (html!==listHtml) {list.innerHTML=html;listHtml=html;}
     list.querySelectorAll('[data-placed-id]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.placedId===selectedId)));
-    root.querySelector('#studio-preview-status').textContent=notice || (product?productName(product):t('studioSelectSticker'));
+    root.querySelector('#studio-preview-status').textContent=notice || (current && !fits(current) ? t('studioStickerDoesNotFit') : product?productName(product):t('studioSelectSticker'));
   }
 
   function move(direction) {
