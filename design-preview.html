@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en" dir="ltr" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex">
+  <title>STICKIFY 21 · Design system</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&amp;family=Space+Grotesk:wght@400;500;600;700&amp;display=swap">
+  <link rel="stylesheet" href="foundation.css">
+  <link rel="stylesheet" href="design-preview.css">
+  <script type="module" src="src/core/designPreview.js"></script>
+</head>
+<body class="foundation">
+  <a class="preview-skip" href="#preview" data-copy="skip"></a>
+  <header class="preview-header">
+    <div class="preview-wrap header-content">
+      <a class="brand-mark" href="./index.html" aria-label="STICKIFY 21"><img src="logo.jpg" width="48" height="48" alt="STICKIFY 21"></a>
+      <nav aria-label="Design system" data-copy-aria="nav">
+        <a href="#palette" data-copy="palette"></a>
+        <a href="#components" data-copy="components"></a>
+      </nav>
+      <div class="preview-actions">
+        <button type="button" class="theme-control" data-theme-toggle data-copy-aria="dark" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M20.9 13.3A9 9 0 0 1 10.7 3.1 9 9 0 1 0 20.9 13.3Z"/></svg>
+        </button>
+        <button type="button" class="foundation-button" id="preview-language"></button>
+      </div>
+    </div>
+  </header>
+  <main id="preview" tabindex="-1" class="preview-wrap">
+    <section class="preview-hero" aria-labelledby="preview-title">
+      <div class="preview-intro">
+        <h1 id="preview-title" data-copy="title"></h1>
+        <p data-copy="intro"></p>
+        <a class="foundation-button primary" href="#components" data-copy="view"></a>
+      </div>
+      <div class="art-board" aria-hidden="true">
+        <img class="art-dino" src="catalog/ANM-15.png" alt="" fetchpriority="high" width="320" height="320">
+        <img class="art-calculator" src="catalog/MEM-29.png" alt="" width="220" height="220">
+        <img class="art-key" src="catalog/TEC-03.png" alt="" width="160" height="160">
+      </div>
+    </section>
+    <section class="preview-section" id="palette" aria-labelledby="palette-title">
+      <h2 id="palette-title" data-copy="palette"></h2>
+      <div class="swatches">
+        <div class="swatch swatch-orange"><span data-copy="orange"></span><code dir="ltr">#FF5000</code></div>
+        <div class="swatch swatch-ink"><span data-copy="ink"></span><code dir="ltr">#171717</code></div>
+        <div class="swatch swatch-paper"><span data-copy="paper"></span><code dir="ltr">#F7F4EE</code></div>
+        <div class="swatch swatch-panel"><span data-copy="panel"></span><code id="panel-hex" dir="ltr"></code></div>
+      </div>
+    </section>
+    <section class="preview-section" id="components" aria-labelledby="components-title">
+      <h2 id="components-title" data-copy="components"></h2>
+      <div class="preview-specimens">
+        <article class="specimen product-specimen">
+          <a class="product-art" id="sample-product-link" href="./index.html#/product/stk-anm-15" data-copy-aria="sample"><img src="catalog/ANM-15.png" alt="" width="320" height="320" loading="lazy"></a>
+          <div class="product-copy">
+            <bdi class="product-sku">ANM-15</bdi>
+            <h3 data-copy="sample"></h3>
+            <p data-copy="sampleProduct"></p>
+            <a class="foundation-button" id="sample-catalog-link" href="./index.html#catalog-products-area" data-copy="openCatalog"></a>
+          </div>
+        </article>
+        <article class="specimen form-specimen">
+          <h3 data-copy="variant"></h3>
+          <form id="preview-form">
+            <label class="field"><span data-copy="designName"></span><input name="designName" required aria-describedby="preview-error"></label>
+            <p id="preview-error" class="field-error" role="alert" hidden data-copy="required"></p>
+            <fieldset>
+              <legend data-copy="size"></legend>
+              <div class="variant-options">
+                <label><input type="radio" name="size" value="6"><span>6 <span data-copy="cm"></span></span></label>
+                <label><input type="radio" name="size" value="8" checked><span>8 <span data-copy="cm"></span></span></label>
+                <label><input type="radio" name="size" value="10"><span>10 <span data-copy="cm"></span></span></label>
+              </div>
+            </fieldset>
+            <label class="field"><span data-copy="finish"></span><select name="finish"><option value="matte" data-copy="matte"></option><option value="glossy" data-copy="glossy"></option></select></label>
+            <label class="field"><span data-copy="quantity"></span><input name="quantity" type="number" min="1" max="10" value="1" required></label>
+            <button class="foundation-button primary" type="submit" data-copy="apply"></button>
+            <output id="variant-result" aria-live="polite"></output>
+          </form>
+        </article>
+        <article class="specimen state-specimen">
+          <h3 data-copy="states"></h3>
+          <p class="state-note" data-copy="empty"></p>
+          <p class="state-note state-ok" data-copy="available"></p>
+          <fieldset class="check-example">
+            <legend data-copy="options"></legend>
+            <label><input type="checkbox" id="show-progress"><span data-copy="showProgress"></span></label>
+            <div id="progress-example" hidden><label for="demo-progress" data-copy="bundleProgress"></label><progress id="demo-progress" value="3" max="5">3/5</progress></div>
+          </fieldset>
+          <details class="preview-faq">
+            <summary data-copy="upload"></summary>
+            <label class="field"><span data-copy="chooseArtwork"></span><input id="preview-file" type="file" accept="image/png,image/jpeg,image/webp"></label>
+            <output id="preview-file-name" aria-live="polite"></output>
+          </details>
+          <button type="button" class="foundation-button" id="open-dialog" data-copy="openDialog"></button>
+        </article>
+      </div>
+    </section>
+  </main>
+  <footer class="preview-wrap preview-footer"><a href="./index.html" data-copy="back"></a></footer>
+  <dialog id="preview-dialog" class="foundation preview-dialog" aria-labelledby="dialog-title">
+    <h2 id="dialog-title" data-copy="dialog"></h2>
+    <p data-copy="dialogBody"></p>
+    <form method="dialog"><button class="foundation-button primary" autofocus data-copy="close"></button></form>
+  </dialog>
+</body>
+</html>

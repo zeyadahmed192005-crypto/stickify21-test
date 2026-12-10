@@ -1,0 +1,1300 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="robots" content="noindex, nofollow">
+  <title>STICKIFY 21 | Admin</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Readex+Pro:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700;800&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+  <noscript><link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&family=Readex+Pro:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700;800&display=swap" rel="stylesheet"></noscript>
+  <link rel="icon" type="image/jpeg" href="logo.jpg">
+  
+  <!-- Compiled CSS (Tailwind CLI) -->
+  <link rel="stylesheet" href="dist/styles.css">
+  <link rel="stylesheet" href="foundation.css">
+  <link rel="stylesheet" href="studios.css">
+  <link rel="stylesheet" href="admin-workspace.css">
+
+  <!-- Diagnostics for direct file:// launch -->
+  <script>
+    if (window.location.protocol === 'file:') {
+      document.addEventListener('DOMContentLoaded', function() {
+        var banner = document.createElement('div');
+        banner.id = 'file-protocol-warning';
+        banner.className = 'fixed top-0 left-0 right-0 z-[60] bg-amber-500 text-zinc-950 px-4 py-3 text-center text-xs font-bold shadow-2xl border-b border-amber-600 flex flex-wrap items-center justify-center gap-2';
+        banner.innerHTML = '<span>️ تنبيه: تم فتح الصفحة عبر بروتوكول (file://). لوحة الإدارة تستخدم JavaScript Modules وتتطلب خادماً محلياً.</span><span>يرجى فتح الرابط التالي في المتصفح:</span><a href="http://localhost:3000/admin.html" class="bg-zinc-900 text-white px-2.5 py-1 rounded-lg font-mono underline hover:bg-black">http://localhost:3000/admin.html</a>';
+        document.body.prepend(banner);
+      });
+    }
+  </script>
+
+
+</head>
+<body class="min-h-screen">
+
+  <!-- ========================================== -->
+  <!-- SECURITY LOCK SCREEN                       -->
+  <!-- ========================================== -->
+  <main id="admin-lock-screen" class="admin-entry">
+    <div class="admin-panel admin-lock-card">
+      <div class="admin-brand"><img src="logo.jpg" alt="" width="56" height="56"><strong>STICKIFY 21</strong></div>
+      <h1><span data-admin-ar="دخول الإدارة">Admin sign-in</span></h1>
+      <p><span data-admin-ar="نسخة تجريبية لإدارة البيانات المخزنة في المتصفح ده.">Local demo. This screen controls sample data in this browser.</span></p>
+      <p class="admin-demo-note"><span data-admin-ar="رمز الدخول التجريبي">Demo PIN</span> <kbd>2121</kbd></p>
+      <form onsubmit="verifyAdminPin(event)" class="editorial-form">
+        <label for="admin-pin-input"><span data-admin-ar="رمز الدخول">Admin PIN</span><input id="admin-pin-input" type="password" inputmode="numeric" autocomplete="current-password" autofocus required></label>
+        <p id="lockout-warning-message" class="hidden" role="alert"></p>
+        <button class="admin-primary" id="admin-login-btn" type="submit" disabled><span data-admin-ar="تسجيل الدخول">Sign in</span></button>
+      </form>
+      <div class="admin-actions">
+        <a href="index.html"><span data-admin-ar="الرجوع للمتجر">Back to store</span></a>
+        <button type="button" data-admin-language lang="ar"><span data-admin-ar="English">العربية</span></button>
+      </div>
+    </div>
+  </main>
+
+  <!-- ========================================== -->
+  <!-- ADMIN MAIN DASHBOARD                       -->
+  <!-- ========================================== -->
+  <div id="admin-dashboard-app" class="hidden">
+    
+    <header class="admin-header">
+      <button type="button" id="admin-menu-toggle" aria-controls="admin-navigation" aria-expanded="false"><span data-admin-ar="القائمة">Menu</span></button>
+      <div class="admin-brand"><img src="logo.jpg" alt="" width="38" height="38"><strong>STICKIFY 21</strong></div>
+      <div class="admin-header-actions">
+        <button type="button" id="admin-theme-toggle" onclick="toggleAdminTheme()" aria-pressed="false"><span data-admin-ar="الوضع الداكن">Dark mode</span></button>
+        <button type="button" data-admin-language lang="ar"><span data-admin-ar="English">العربية</span></button>
+        <a href="index.html"><span data-admin-ar="المتجر">Store</span></a>
+        <button type="button" id="admin-logout-btn" onclick="lockAdmin()"><span data-admin-ar="قفل">Lock</span></button>
+      </div>
+    </header>
+    <nav id="admin-navigation" class="admin-navigation" aria-label="Admin navigation">
+      <button id="tab-btn-dashboard" type="button" class="admin-tab-btn" onclick="switchTab('dashboard')"><span data-admin-ar="نظرة عامة">Overview</span></button>
+      <button id="tab-btn-orders" type="button" class="admin-tab-btn" onclick="switchTab('orders')"><span data-admin-ar="الطلبات">Orders</span><span class="admin-nav-count" id="orders-count-badge">0</span></button>
+      <button id="tab-btn-products" type="button" class="admin-tab-btn" onclick="switchTab('products')"><span data-admin-ar="المنتجات">Products</span><span class="admin-nav-count" id="products-count-badge">0</span></button>
+      <button id="tab-btn-categories" type="button" class="admin-tab-btn" onclick="switchTab('categories')"><span data-admin-ar="الأقسام">Categories</span><span class="admin-nav-count" id="categories-count-badge">0</span></button>
+      <button id="tab-btn-pricing" type="button" class="admin-tab-btn" onclick="switchTab('pricing')"><span data-admin-ar="التسعير">Pricing</span></button>
+      <button id="tab-btn-coupons" type="button" class="admin-tab-btn" onclick="switchTab('coupons')"><span data-admin-ar="أكواد الخصم">Coupons</span><span class="admin-nav-count" id="coupons-count-badge">0</span></button>
+      <button id="tab-btn-showcase" type="button" class="admin-tab-btn" onclick="switchTab('showcase')"><span data-admin-ar="معرض العملاء">Customer gallery</span><span class="admin-nav-count" id="showcase-count-badge">0</span></button>
+      <button id="tab-btn-policies" type="button" class="admin-tab-btn" onclick="switchTab('policies')"><span data-admin-ar="السياسات">Policies</span></button>
+      <button id="tab-btn-settings" type="button" class="admin-tab-btn" onclick="switchTab('settings')"><span data-admin-ar="الإعدادات">Settings</span></button>
+    </nav>
+
+    <!-- Backup Reminder Banner (A1) -->
+    <aside id="backup-reminder-banner" aria-labelledby="backup-reminder-text" class="hidden bg-amber-500/10 border-b border-amber-500/20 px-4 py-3">
+      <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-3 text-xs text-amber-900 font-bold">
+        <div class="flex items-center gap-2">
+          <svg class="w-4 h-4 text-amber-600 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+          <span id="backup-reminder-text">تنبيه أمان البيانات: لم تقم بتنزيل نسخة احتياطية من بيانات المتجر منذ فترة.</span>
+        </div>
+        <button id="download-backup-now-btn" onclick="downloadFullBackupNow()" class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-bold transition shadow-sm">
+          <span data-admin-ar="نزّل نسخة احتياطية">Download backup</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Container -->
+    <main id="admin-main" class="admin-main">
+      <h1 id="admin-workspace-title" tabindex="-1">Overview</h1>
+
+      <!-- ========================================== -->
+      <!-- TAB 0: DASHBOARD & SUMMARY (A8, A9)        -->
+      <!-- ========================================== -->
+      <section id="tab-dashboard" class="hidden space-y-6">
+        <div id="dashboard-analytics-summary" class="bg-white rounded-3xl p-6 border border-zinc-200 shadow-sm space-y-5">
+          <div class="flex flex-wrap items-center justify-between gap-3 border-b border-zinc-100 pb-4">
+            <h2 class="text-lg font-extrabold text-zinc-900" data-order-en="Order overview">نظرة عامة على الطلبات</h2>
+            <label class="flex items-center gap-2 text-xs font-bold">
+              <span data-order-en="Order date">تاريخ الطلب</span>
+              <select id="dashboard-date-range" onchange="renderDashboardAnalytics()" class="bg-zinc-50 border border-zinc-200 rounded-xl px-3 py-2 text-xs text-zinc-800 font-bold">
+                <option value="all" data-order-en="All time">كل الوقت</option>
+                <option value="today" data-order-en="Today">اليوم</option>
+                <option value="week" data-order-en="Last 7 days">آخر 7 أيام</option>
+                <option value="month" data-order-en="Last 30 days">آخر 30 يوماً</option>
+              </select>
+            </label>
+          </div>
+          <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" aria-live="polite">
+            <div class="bg-zinc-50 p-4 rounded-2xl border border-zinc-100 space-y-1">
+              <span class="text-xs text-zinc-600 font-bold" data-order-en="Demo orders">طلبات تجريبية</span>
+              <div id="metric-total-orders" class="text-2xl font-black text-zinc-900 font-mono">0</div>
+            </div>
+            <div class="bg-zinc-50 p-4 rounded-2xl border border-zinc-100 space-y-1">
+              <span class="text-xs text-zinc-600 font-bold" data-order-en="Pending">قيد الانتظار</span>
+              <div id="metric-pending" class="text-2xl font-black text-zinc-900 font-mono">0</div>
+            </div>
+            <div class="bg-zinc-50 p-4 rounded-2xl border border-zinc-100 space-y-1">
+              <span class="text-xs text-zinc-600 font-bold" data-order-en="Confirmed">مؤكدة</span>
+              <div id="metric-confirmed" class="text-2xl font-black text-zinc-900 font-mono">0</div>
+            </div>
+            <div class="bg-zinc-50 p-4 rounded-2xl border border-zinc-100 space-y-1">
+              <span class="text-xs text-zinc-600 font-bold" data-order-en="In preparation">قيد التجهيز</span>
+              <div id="metric-preparing" class="text-2xl font-black text-zinc-900 font-mono">0</div>
+            </div>
+            <div class="bg-zinc-50 p-4 rounded-2xl border border-zinc-100 space-y-1">
+              <span class="text-xs text-zinc-600 font-bold" data-order-en="Receipt review queue">إيصالات قيد المراجعة</span>
+              <div id="metric-pending-payments" class="text-2xl font-black text-zinc-900 font-mono">0</div>
+            </div>
+            <div class="bg-zinc-50 p-4 rounded-2xl border border-zinc-100 space-y-1">
+              <span class="text-xs text-zinc-600 font-bold" data-order-en="Delivered">تم تسليمها</span>
+              <div id="metric-delivered" class="text-2xl font-black text-zinc-900 font-mono">0</div>
+            </div>
+            <div class="bg-zinc-50 p-4 rounded-2xl border border-zinc-100 space-y-1">
+              <span class="text-xs text-zinc-600 font-bold" data-order-en="Order value">قيمة الطلبات</span>
+              <div id="metric-order-value" class="text-2xl font-black text-zinc-900 font-mono">0</div>
+            </div>
+            <div class="bg-zinc-50 p-4 rounded-2xl border border-zinc-100 space-y-1">
+              <span class="text-xs text-zinc-600 font-bold" data-order-en="Recorded collections">المبالغ المحصلة المسجلة</span>
+              <div id="metric-total-revenue" class="text-2xl font-black text-zinc-900 font-mono">0</div>
+            </div>
+          </div>
+          <p class="text-xs text-zinc-600" data-order-en="All figures use stored demo checkout orders. Order value sums non-cancelled checkout totals after discounts, including shipping. Recorded collections sum orders marked as paid by an admin, including recorded cash collections. The date filter uses the order date.">تعتمد الأرقام على طلبات الدفع التجريبية المحفوظة. تشمل قيمة الطلبات الإجماليات بعد الخصم والشحن للطلبات غير الملغاة. تشمل المبالغ المحصلة الطلبات التي سجلت الإدارة دفعها، بما في ذلك التحصيل النقدي. يعتمد الفلتر على تاريخ الطلب.</p>
+        </div>
+        <div id="dashboard-stock-alerts" class="bg-white rounded-3xl p-6 border border-zinc-200 shadow-sm space-y-4">
+          <h3 class="text-base font-extrabold text-zinc-900" data-order-en="Catalog and pricing alerts">تنبيهات التوافر والتسعير</h3>
+          <div class="grid sm:grid-cols-2 gap-4 text-xs">
+            <div class="space-y-2">
+              <h4 class="font-bold"><span data-order-en="Unavailable products or variant sets">منتجات أو مجموعات خيارات غير متوفرة</span> (<span id="low-stock-count-badge">0</span>)</h4>
+              <ul id="low-stock-items-list" class="space-y-1"></ul>
+            </div>
+            <div class="space-y-2">
+              <h4 class="font-bold"><span data-order-en="Pricing gaps">إعدادات أسعار مفقودة</span> (<span id="missing-prices-count">0</span>)</h4>
+              <ul id="missing-prices-list" class="space-y-1"></ul>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="tab-orders" class="space-y-6">
+        <!-- Orders Table / List Container -->
+        <div class="bg-white rounded-3xl border border-zinc-200 p-6 shadow-sm space-y-4">
+          
+          <!-- Top Toolbar -->
+          <div class="flex items-center justify-between pb-4 border-b border-zinc-100 flex-wrap gap-3">
+            <div>
+              <h2 class="text-lg font-extrabold text-zinc-900" data-order-en="Orders">سجل طلبات العملاء</h2>
+              <p class="text-xs text-zinc-500 mt-0.5" data-order-en="Search orders, review receipts, and prepare packing slips.">فلترة الطلبات، الإجراءات المجمعة، وتجهيز الإيصالات بالصور</p>
+            </div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <button onclick="openWhatsAppImportModal()" id="btn-open-whatsapp-import" class="px-3.5 py-2 rounded-xl bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-xs flex items-center gap-1.5 transition shadow-sm">
+                <span data-order-en="Import WhatsApp order"> استيراد طلب من واتساب</span>
+              </button>
+              <button onclick="openProductionSummaryModal()" id="open-production-summary-btn" class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-black text-white font-bold text-xs transition flex items-center gap-1.5 shadow-sm" title="تجميع كميات الطباعة للمطبعة" data-order-title="Summarize print quantities">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6z"/></svg>
+                <span data-order-en="Print quantities">تجميع كميات الطباعة</span>
+              </button>
+              <button onclick="exportOrdersCsv()" class="px-3 py-2 rounded-xl bg-zinc-900 hover:bg-black text-white font-bold text-xs transition flex items-center gap-1.5 shadow-sm" title="تصدير بصيغة Excel UTF-8 BOM" data-order-title="Export a UTF-8 CSV">
+                <span data-order-en="Export all as CSV"> تصدير الكل CSV</span>
+              </button>
+              <button onclick="exportAllDataJson()" class="px-3 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 font-bold text-xs transition">
+                <span data-order-en="JSON backup"> نسخة JSON</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Filter & Search Bar -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-3 p-3 bg-zinc-50 border border-zinc-200 rounded-2xl text-xs">
+            <!-- Search -->
+            <div class="lg:col-span-2">
+              <input type="text" id="order-search-input" aria-label="البحث في الطلبات" data-order-aria-label="Search orders" placeholder=" ابحث برقم الطلب، اسم العميل، أو الموبايل..." data-order-placeholder="Search order ID, customer, or phone" oninput="handleOrderFilterChange()" class="w-full bg-white border border-zinc-200 rounded-xl px-3.5 py-2 text-zinc-900 focus:outline-none focus:border-zinc-900 font-sans">
+            </div>
+
+            <!-- Status Filter -->
+            <div>
+              <select id="order-filter-status" aria-label="حالة الطلب" data-order-aria-label="Order status" onchange="handleOrderFilterChange()" class="w-full bg-white border border-zinc-200 rounded-xl px-3 py-2 text-zinc-800 font-bold focus:outline-none focus:border-zinc-900">
+                <option value="all" data-order-en="Any status">جميع الحالات</option>
+                <option value="pending" data-order-en="Pending">جديد (Pending)</option>
+                <option value="awaiting_confirmation" data-order-en="Awaiting confirmation">بانتظار التأكيد</option>
+                <option value="confirmed" data-order-en="Confirmed">مؤكد (Confirmed)</option>
+                <option value="preparing" data-order-en="In preparation">قيد التجهيز</option>
+                <option value="ready" data-order-en="Ready to dispatch">تم التجهيز</option>
+                <option value="shipped" data-order-en="Shipped">تم الشحن</option>
+                <option value="completed" data-order-en="Delivered">مكتمل</option>
+                <option value="cancelled" data-order-en="Cancelled">ملغي</option>
+              </select>
+            </div>
+
+            <!-- Governorate Filter -->
+            <div>
+              <select id="order-filter-gov" aria-label="المحافظة" data-order-aria-label="Governorate" onchange="handleOrderFilterChange()" class="w-full bg-white border border-zinc-200 rounded-xl px-3 py-2 text-zinc-800 font-bold focus:outline-none focus:border-zinc-900">
+                <option value="all" data-order-en="Any governorate">جميع المحافظات (27)</option>
+                <!-- Populated dynamically via JS -->
+              </select>
+            </div>
+
+            <!-- Date Range Filter -->
+            <div class="flex items-center gap-2">
+              <select id="order-filter-date" aria-label="تاريخ الطلب" data-order-aria-label="Order date" onchange="handleOrderFilterChange()" class="w-full bg-white border border-zinc-200 rounded-xl px-3 py-2 text-zinc-800 font-bold focus:outline-none focus:border-zinc-900">
+                <option value="all" data-order-en="Any date">كل الأوقات</option>
+                <option value="today" data-order-en="Today">اليوم فقط</option>
+                <option value="last7" data-order-en="Last 7 days">آخر 7 أيام</option>
+                <option value="month" data-order-en="This month">هذا الشهر</option>
+              </select>
+              <button type="button" aria-label="إعادة تعيين الفلاتر" data-order-aria-label="Reset order filters" onclick="resetOrderFilters()" class="p-2 text-zinc-400 hover:text-black font-bold flex-shrink-0" title="إعادة تعيين الفلاتر" data-order-title="Reset order filters">
+                ↺
+              </button>
+            </div>
+            <select id="order-sort" aria-label="ترتيب الطلبات" data-order-aria-label="Sort orders" onchange="handleOrderFilterChange()" class="w-full bg-white border border-zinc-200 rounded-xl px-3 py-2 text-zinc-800 font-bold">
+              <option value="newest" data-order-en="Newest first">الأحدث أولاً</option>
+              <option value="oldest" data-order-en="Oldest first">الأقدم أولاً</option>
+              <option value="total-desc" data-order-en="Highest total">الأعلى قيمة</option>
+              <option value="total-asc" data-order-en="Lowest total">الأقل قيمة</option>
+            </select>
+          </div>
+
+          <!-- Bulk Actions Sticky Bar (Shown when >= 1 order selected) -->
+          <div id="orders-bulk-bar" class="hidden p-3.5 bg-zinc-900 text-white rounded-2xl flex items-center justify-between flex-wrap gap-3 shadow-lg">
+            <div class="flex items-center gap-3">
+              <label class="flex items-center gap-2 text-xs font-bold cursor-pointer">
+                <input type="checkbox" id="orders-select-all" onchange="toggleSelectAllOrders(this.checked)" class="rounded w-4 h-4 text-[#FF5000] focus:ring-0">
+                <span data-order-en="Select all filtered orders">تحديد الكل</span>
+              </label>
+              <span class="text-zinc-400 text-xs">|</span>
+              <span id="bulk-selected-count" class="text-xs font-bold font-mono text-[#FF5000]">0 محدد</span>
+            </div>
+
+            <div class="flex items-center gap-2 flex-wrap">
+              <button onclick="exportSelectedOrdersCsv()" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs font-bold transition flex items-center gap-1">
+                <span data-order-en="Export selected CSV"> تصدير المحدد CSV</span>
+              </button>
+              <button onclick="bulkUpdateOrderStatus('confirmed')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition">
+                <span data-order-en="Confirm selected"> تأكيد المحدد</span>
+              </button>
+              <button onclick="batchPrintSelectedSlips()" class="px-3 py-1.5 rounded-xl bg-[#FF5000] hover:bg-[#E04600] text-white text-xs font-bold transition flex items-center gap-1 shadow-sm">
+                <span data-order-en="Print selected packing slips">️ طباعة إيصالات مجمعة</span>
+              </button>
+            </div>
+          </div>
+
+          <!-- Quick Filter Tabs (A6) -->
+          <div id="orders-quick-filter-tabs" class="order-quick-filter flex items-center gap-2 overflow-x-auto pb-2 border-b border-zinc-200">
+            <button type="button" data-quick-filter="all" onclick="setOrdersQuickFilter('all')" class="quick-filter-tab active px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-zinc-900 text-white shadow-sm flex-shrink-0">
+              <span data-order-en="All">الكل</span>
+              <span id="qf-count-all" class="px-2 py-0.5 rounded-full text-[10px] bg-zinc-700 text-zinc-200 font-mono">0</span>
+            </button>
+            <button type="button" data-quick-filter="today" onclick="setOrdersQuickFilter('today')" class="quick-filter-tab px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 flex-shrink-0">
+              <span data-order-en="Today">اليوم</span>
+              <span id="qf-count-today" class="px-2 py-0.5 rounded-full text-[10px] bg-zinc-200 text-zinc-700 font-mono">0</span>
+            </button>
+            <button type="button" data-quick-filter="needs_preparing" onclick="setOrdersQuickFilter('needs_preparing')" class="quick-filter-tab px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 flex-shrink-0">
+              <span data-order-en="Needs preparation">محتاج تجهيز</span>
+              <span id="qf-count-needs_preparing" class="px-2 py-0.5 rounded-full text-[10px] bg-purple-100 text-purple-800 font-mono">0</span>
+            </button>
+            <button type="button" data-quick-filter="needs_shipping" onclick="setOrdersQuickFilter('needs_shipping')" class="quick-filter-tab px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 flex-shrink-0">
+              <span data-order-en="Ready to dispatch">محتاج شحن</span>
+              <span id="qf-count-needs_shipping" class="px-2 py-0.5 rounded-full text-[10px] bg-teal-100 text-teal-800 font-mono">0</span>
+            </button>
+            <button type="button" data-quick-filter="unverified_payment" onclick="setOrdersQuickFilter('unverified_payment')" class="quick-filter-tab px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 bg-zinc-100 hover:bg-zinc-200 text-zinc-700 flex-shrink-0">
+              <span data-order-en="Receipt review queue">مدفوع بانتظار التحقق</span>
+              <span id="qf-count-unverified_payment" class="px-2 py-0.5 rounded-full text-[10px] bg-amber-100 text-amber-800 font-mono">0</span>
+            </button>
+          </div>
+
+          <!-- Orders Items List -->
+          <div id="orders-list-container" class="space-y-3 pt-2">
+            <!-- Injected via JavaScript -->
+          </div>
+          <div id="orders-pagination-container" class="pt-2"></div>
+        </div>
+
+        <!-- Custom Print Requests (R14) -->
+        <div id="admin-custom-requests-section" class="bg-white rounded-3xl border border-zinc-200 p-6 shadow-sm space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-zinc-100">
+            <div>
+              <h3 class="text-base font-extrabold text-zinc-900" data-order-en="Custom print requests">طلبات الطباعة المخصصة والملفات المرفقة (R14)</h3>
+              <p class="text-xs text-zinc-500 mt-0.5" data-order-en="Original files are stored in this browser. Match them with the artwork the customer sent as a WhatsApp document.">يتم حفظ الملفات الأصلية محلياً (DEMO) — يرجى مطابقتها مع الملف المرسل على واتساب كمستند (Document)</p>
+            </div>
+            <span id="custom-requests-count-badge" class="font-mono text-xs font-bold bg-zinc-100 text-zinc-700 px-2.5 py-1 rounded-full">0</span>
+          </div>
+          <div id="admin-custom-requests-list" class="space-y-3">
+            <!-- Injected via JS -->
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 2: PRODUCTS MANAGEMENT                 -->
+      <!-- ========================================== -->
+      <section id="tab-products" class="hidden space-y-6">
+        
+        <div class="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-4 bg-white p-6 rounded-3xl border border-zinc-200 shadow-sm">
+          <div>
+            <h2 class="text-lg font-extrabold text-zinc-900"><span data-admin-ar="إدارة وتعديل الاستيكرات وفواصل الكتب">Products</span></h2>
+            <p class="text-xs text-zinc-500 mt-0.5"><span data-admin-ar="أضف منتجات جديدة، عدل الأسعار، أو حدّث بيانات وصور الكتالوج مباشرة">Manage artwork, variants, pricing and availability.</span></p>
+          </div>
+          <div class="flex items-center gap-3 w-full lg:w-auto flex-wrap sm:flex-nowrap">
+            <label class="sr-only" for="admin-product-category-filter"><span data-admin-ar="فلترة المنتجات حسب القسم">Filter products by category</span></label>
+            <select id="admin-product-category-filter" onchange="handleAdminProductCategoryFilter(this.value)" class="bg-zinc-50 border border-zinc-200 rounded-2xl px-3 py-2.5 text-xs text-zinc-900 focus:outline-none focus:border-zinc-900 font-bold">
+              <option value="all">All categories</option>
+              <option value="missing_en">Missing English label</option>
+              <option value="non_png">Artwork outside PNG</option>
+              <option value="archived">Archived products</option>
+            </select>
+            <input type="text" id="admin-product-search" placeholder=" Search by name or SKU" oninput="handleAdminProductSearch(this.value)" class="bg-zinc-50 border border-zinc-200 rounded-2xl px-4 py-2.5 text-xs text-zinc-900 focus:outline-none focus:border-zinc-900 w-full sm:w-64">
+            <button onclick="openProductModal()" class="px-5 py-2.5 rounded-2xl bg-[#FF5000] hover:bg-[#E04600] text-white font-bold text-xs transition shadow-sm flex items-center gap-2 whitespace-nowrap flex-shrink-0">
+              <span><span data-admin-ar="+ إضافة منتج جديد">Add product</span></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Bulk Actions Bar (A5) -->
+        <div id="bulk-actions-bar" class="hidden sticky top-24 z-30 bg-zinc-900 text-white p-4 rounded-2xl shadow-xl flex flex-wrap items-center justify-between gap-4">
+          <div class="flex items-center gap-3">
+            <span id="product-bulk-selected-count" class="font-bold text-xs bg-zinc-800 px-3 py-1.5 rounded-xl border border-zinc-700"><span data-admin-ar="تم تحديد 0">0 selected</span></span>
+            <button id="bulk-toggle-active-btn" onclick="applyBulkToggleActive()" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold transition">
+              Toggle availability
+            </button>
+          </div>
+          <div class="flex items-center gap-2">
+            <div class="flex items-center gap-1.5">
+              <label for="bulk-price-percent-input" class="sr-only"><span data-admin-ar="نسبة تعديل السعر">Price adjustment percentage</span></label>
+              <input type="number" id="bulk-price-percent-input" placeholder="+% or -%" class="w-20 bg-zinc-800 border border-zinc-700 rounded-xl px-2.5 py-1 text-xs text-white focus:outline-none">
+              <button id="bulk-price-adjust-btn" onclick="applyBulkPricePercent()" class="px-3 py-1.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-xs font-bold transition">
+                Adjust prices (%)
+              </button>
+              <button id="apply-bulk-price-btn" onclick="applyBulkPricePercent()" class="px-3 py-1.5 rounded-xl bg-[#FF5000] hover:bg-[#E04600] text-xs font-bold transition">
+                Apply
+              </button>
+            </div>
+            <label class="sr-only" for="bulk-category-select"><span data-admin-ar="نقل المنتجات المحددة إلى قسم">Move selected products to category</span></label>
+            <select id="bulk-category-select" onchange="applyBulkCategoryMove(this.value)" class="bg-zinc-800 border border-zinc-700 rounded-xl px-3 py-1.5 text-xs text-white focus:outline-none font-bold">
+              <option value="">Move to category</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Products Table (A5) -->
+        <div class="bg-white rounded-3xl border border-zinc-200 overflow-hidden shadow-sm">
+          <div class="overflow-x-auto">
+            <table class="w-full text-right text-xs">
+              <thead class="bg-zinc-50 border-b border-zinc-200 text-zinc-500 font-bold">
+                <tr>
+                  <th class="p-3 w-10 text-center">
+                    <label class="sr-only" for="select-all-products"><span data-admin-ar="تحديد جميع المنتجات">Select all products</span></label>
+                    <input type="checkbox" id="select-all-products" onchange="toggleSelectAllProducts(this.checked)" class="rounded border-zinc-300 text-[#FF5000]">
+                  </th>
+                  <th class="p-3 w-16"><span data-admin-ar="المعاينة">Artwork</span></th>
+                  <th class="p-3"><span data-admin-ar="اسم المنتج">Product</span></th>
+                  <th class="p-3">SKU</th>
+                  <th class="p-3"><span data-admin-ar="القسم">Category</span></th>
+                  <th class="p-3"><span data-admin-ar="السعر">Price from</span></th>
+                  <th class="p-3"><span data-admin-ar="التوفر">Availability</span></th>
+                  <th class="p-3 text-center"><span data-admin-ar="إجراءات">Actions</span></th>
+                </tr>
+              </thead>
+              <tbody id="products-table-body" class="divide-y divide-zinc-100">
+                <!-- Injected via JavaScript -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div id="admin-products-table" class="hidden"></div>
+
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 3: CATEGORIES MANAGEMENT (NEW & EDIT)  -->
+      <!-- ========================================== -->
+      <section id="tab-categories" class="hidden space-y-6">
+        
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+          
+          <!-- Add / Edit Category Form -->
+          <div id="category-form-container" class="md:col-span-5 bg-white p-6 rounded-3xl border border-zinc-200 shadow-sm space-y-4 sticky top-6">
+            <div class="flex items-center justify-between pb-3 border-b border-zinc-100">
+              <div>
+                <h2 id="cat-form-title" class="text-base font-extrabold text-zinc-900"><span data-admin-ar="إضافة قسم جديد">Add a category</span></h2>
+                <p id="cat-form-desc" class="text-xs text-zinc-500 mt-0.5"><span data-admin-ar="سيظهر القسم تلقائياً في واجهة المتجر وشريط الفلاتر">Manage category labels, artwork and visibility.</span></p>
+              </div>
+              <button id="cat-cancel-edit-btn" onclick="cancelEditCategory()" class="hidden text-xs font-bold text-zinc-600 hover:text-red-500 px-3 py-1.5 rounded-xl bg-zinc-100 hover:bg-red-50 transition border border-zinc-200">
+                Cancel editing
+              </button>
+            </div>
+
+            <form id="category-form" onsubmit="handleSaveCategory(event)" class="space-y-4 text-xs">
+              <input type="hidden" id="cat-edit-index" value="">
+
+              <div>
+                <label for="cat-name-ar" class="block font-bold text-zinc-700 mb-1"><span data-admin-ar="اسم القسم بالعربي *">Arabic label</span></label>
+                <input type="text" id="cat-name-ar" required placeholder="" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2.5 text-zinc-900 focus:outline-none focus:border-zinc-900">
+              </div>
+
+              <div>
+                <label for="cat-name-en" class="block font-bold text-zinc-700 mb-1"><span data-admin-ar="اسم القسم بالإنجليزي (Subtitle)">English label</span></label>
+                <input type="text" id="cat-name-en" placeholder="e.g. Movies & Series" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2.5 text-zinc-900 focus:outline-none focus:border-zinc-900">
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="cat-id-input" class="block font-bold text-zinc-700 mb-1"><span data-admin-ar="كود القسم بالإنجليزية (Slug) *">Category ID</span></label>
+                  <input type="text" id="cat-id-input" required placeholder="e.g. movies" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2.5 font-mono lowercase text-zinc-900 focus:outline-none focus:border-zinc-900">
+                </div>
+                <div>
+                  <label for="cat-badge-input" class="block font-bold text-zinc-700 mb-1"><span data-admin-ar="شارة القسم (Badge)">Badge</span></label>
+                  <input type="text" id="cat-badge-input" placeholder="" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2.5 text-zinc-900 focus:outline-none focus:border-zinc-900">
+                </div>
+              </div>
+
+              <!-- Category Image or Emoji -->
+              <div class="bg-zinc-50 border border-zinc-200/90 rounded-2xl p-3.5 space-y-3">
+                <div class="flex items-center justify-between">
+                  <span class="font-bold text-zinc-800"><span data-admin-ar="صورة القسم أو الأيقونة:">Category artwork</span></span>
+                  <span class="text-[10px] text-zinc-400 font-mono">Image or Emoji</span>
+                </div>
+
+                <div class="flex items-center gap-3">
+                  <div id="cat-preview-box" class="w-16 h-16 rounded-2xl bg-white border border-zinc-200 flex items-center justify-center overflow-hidden flex-shrink-0 shadow-inner p-1">
+                    <span id="cat-preview-placeholder" class="text-3xl">️</span>
+                  </div>
+
+                  <div class="flex-grow space-y-2">
+                    <label class="w-full cursor-pointer py-2 px-3 rounded-xl bg-white border border-dashed border-zinc-300 hover:border-zinc-900 hover:bg-zinc-50 text-zinc-700 font-bold flex items-center justify-center gap-2 transition text-xs shadow-sm">
+                      <span><span data-admin-ar="رفع صورة PNG بخلفية شفافة">Upload PNG</span></span>
+                      <input type="file" id="cat-file-input" accept="image/png,.png" class="hidden" onchange="handleCategoryFileUpload(event)">
+                    </label>
+                    <p id="cat-file-error" class="text-red-600 text-[11px] font-bold hidden"></p>
+
+                    <input type="text" id="cat-image-url" placeholder="Image path or URL" oninput="updateCategoryPreview()" class="w-full bg-white border border-zinc-200 rounded-xl px-3 py-1.5 text-xs text-zinc-900 focus:outline-none focus:border-zinc-900">
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block font-bold text-zinc-600 mb-1 text-[11px]"><span data-admin-ar="أيقونة إيموجي كبديل (تظهر إذا لم يتم تحديد صورة):">Icon key (optional)</span></label>
+                  <input type="text" id="cat-icon-input" placeholder="e.g. tag" oninput="updateCategoryPreview()" class="w-full bg-white border border-zinc-200 rounded-xl px-3 py-2 text-center text-base text-zinc-900 focus:outline-none focus:border-zinc-900">
+                </div>
+              </div>
+
+              <div class="flex flex-wrap gap-3">
+                <label><input type="checkbox" id="cat-visible" checked> Visible in the storefront</label>
+                <label><input type="checkbox" id="cat-collection" checked> Show as a collection</label>
+              </div>
+              <button type="submit" id="cat-submit-btn" class="w-full py-3.5 rounded-2xl bg-[#FF5000] hover:bg-[#E04600] text-white font-bold text-xs transition shadow-sm flex items-center justify-center gap-1.5">
+                <span><span data-admin-ar="+ حفظ وإضافة القسم للمتجر">Save category</span></span>
+              </button>
+            </form>
+          </div>
+
+          <!-- Existing Categories List -->
+          <div class="md:col-span-7 bg-white p-6 rounded-3xl border border-zinc-200 shadow-sm space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-zinc-100">
+              <div>
+                <h3 class="text-base font-extrabold text-zinc-900"><span data-admin-ar="أقسام المتجر الحالية">Store categories</span></h3>
+                <p class="text-xs text-zinc-500 mt-0.5">Order categories with the arrow controls.</p>
+              </div>
+              <span id="categories-admin-badge" class="font-mono text-xs font-bold bg-zinc-100 text-zinc-700 px-2.5 py-1 rounded-full">--</span>
+            </div>
+
+            <div id="categories-list-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3 max-h-[580px] overflow-y-auto pr-1">
+              <!-- Injected via JavaScript -->
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB 4: COUPONS MANAGEMENT                  -->
+      <!-- ========================================== -->
+      <section id="tab-pricing" class="hidden space-y-6">
+        <div id="catalog-pricing-settings" class="bg-white p-6 rounded-3xl border border-zinc-200 shadow-sm"></div>
+      </section>
+
+      <section id="tab-coupons" class="hidden space-y-6">
+        
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+          
+          <!-- Create Coupon Form -->
+          <div class="md:col-span-5 bg-white p-6 rounded-3xl border border-zinc-200 shadow-sm sticky top-6">
+            <h2 class="text-base font-extrabold text-zinc-900 mb-1"><span data-admin-ar="إنشاء كود خصم جديد">Coupon editor</span></h2>
+            <p class="text-xs text-zinc-500 mb-4"><span data-admin-ar="حدد قيمة الخصم والحد الأدنى وتاريخ الصلاحية">Set the discount, eligibility and usage limits.</span></p>
+
+            <form id="coupon-form" onsubmit="handleCreateCoupon(event)" class="space-y-4 text-xs">
+              <div>
+                <label for="coupon-code-input" class="block font-bold text-zinc-700 mb-1"><span data-admin-ar="كود الخصم (بالإنجليزي) *">Coupon code</span></label>
+                <input type="text" id="coupon-code-input" required placeholder="e.g. SUMMER20" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-4 py-2.5 text-zinc-900 font-mono uppercase focus:outline-none focus:border-zinc-900">
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="coupon-type-input" class="block font-bold text-zinc-700 mb-1"><span data-admin-ar="نوع الخصم *">Discount type</span></label>
+                  <select id="coupon-type-input" onchange="toggleCouponValueLabel(this.value)" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3 py-2.5 text-zinc-900 font-bold focus:outline-none focus:border-zinc-900">
+                    <option value="percentage">Percentage</option>
+                    <option value="fixed">Fixed amount</option>
+                  </select>
+                </div>
+                <div>
+                  <label for="coupon-percent-input" id="coupon-value-label" class="block font-bold text-zinc-700 mb-1"><span data-admin-ar="نسبة الخصم (%) *">Discount (%)</span></label>
+                  <input type="number" id="coupon-percent-input" required min=".01" step=".01" placeholder="15" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2.5 text-zinc-900 font-mono focus:outline-none focus:border-zinc-900">
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="coupon-min-order-input" class="block font-bold text-zinc-700 mb-1"><span data-admin-ar="الحد الأدنى للطلب (ج.م)">Minimum order (EGP)</span></label>
+                  <input type="number" id="coupon-min-order-input" min="0" step=".01" placeholder="0" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2.5 text-zinc-900 font-mono focus:outline-none focus:border-zinc-900">
+                </div>
+                <div>
+                  <label for="coupon-max-discount-input" class="block font-bold text-zinc-700 mb-1"><span data-admin-ar="أقصى خصم للنسبة (ج.م)">Maximum discount (EGP)</span></label>
+                  <input type="number" id="coupon-max-discount-input" min="0" step=".01" placeholder="Optional" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2.5 text-zinc-900 font-mono focus:outline-none focus:border-zinc-900">
+                </div>
+              </div>
+
+              <div class="grid grid-cols-2 gap-3">
+                <div>
+                  <label for="coupon-max-uses-input" class="block font-bold text-zinc-700 mb-1"><span data-admin-ar="الحد الأقصى للاستخدام">Usage limit</span></label>
+                  <input type="number" id="coupon-max-uses-input" min="1" value="100" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2.5 text-zinc-900 font-mono focus:outline-none focus:border-zinc-900">
+                </div>
+                <div>
+                  <label for="coupon-expires-input" class="block font-bold text-zinc-700 mb-1"><span data-admin-ar="تاريخ الانتهاء (اختياري)">Expiry date</span></label>
+                  <input type="date" id="coupon-expires-input" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2.5 text-zinc-900 focus:outline-none focus:border-zinc-900">
+                </div>
+              </div>
+
+              <fieldset lang="en" dir="ltr" class="space-y-2 border border-zinc-200 rounded-xl p-3">
+              <legend>Coupon scope</legend>
+              <label class="block">Product SKUs or IDs (comma separated)<input id="coupon-product-scope" type="text" class="block w-full rounded border p-2"></label>
+              <label class="block">Category IDs (comma separated)<input id="coupon-category-scope" type="text" class="block w-full rounded border p-2"></label>
+              <div class="flex flex-wrap gap-2">
+                <label><input type="checkbox" name="coupon-item-scope" value="sticker"> Stickers</label>
+                <label><input type="checkbox" name="coupon-item-scope" value="bookmark"> Bookmarks</label>
+                <label><input type="checkbox" name="coupon-item-scope" value="custom_print"> Custom printing</label>
+              </div>
+              <p>Leave scope blank to include all eligible items. Bundles always keep their own discount.</p>
+            </fieldset>
+              <label><input type="checkbox" id="coupon-active-input" checked> Active</label>
+              <button type="button" id="coupon-cancel-edit" class="hidden underline" onclick="resetCouponForm()">Cancel editing</button>
+              <button type="submit" class="w-full py-3.5 rounded-2xl bg-zinc-900 hover:bg-black text-white font-bold text-xs transition shadow-sm">
+                Save coupon
+              </button>
+            </form>
+          </div>
+
+          <!-- Active Coupons List -->
+          <div class="md:col-span-7 bg-white p-6 rounded-3xl border border-zinc-200 shadow-sm space-y-4">
+            <div class="flex items-center justify-between pb-3 border-b border-zinc-100">
+              <h3 class="text-base font-extrabold text-zinc-900"><span data-admin-ar="أكواد الخصم المسجلة">Coupons</span></h3>
+              <span id="coupons-active-count" class="font-mono text-xs font-bold bg-zinc-100 text-zinc-700 px-2.5 py-1 rounded-full"><span data-admin-ar="0 نشط">0 active</span></span>
+            </div>
+            <div id="coupons-list-container" class="space-y-3">
+              <!-- Injected via JS -->
+            </div>
+          </div>
+
+        </div>
+
+      </section>
+
+      <!-- ========================================== -->
+      <!-- TAB: SHOWCASE (معرض الصور) (R8)            -->
+      <!-- ========================================== -->
+      <section id="tab-showcase" class="hidden admin-panel">
+        <div class="admin-section-head">
+          <p><span data-admin-ar="راجع صور العملاء الحقيقية وسجّل موافقتهم قبل النشر.">Review genuine customer submissions and record permission before publication.</span></p>
+          <button type="button" id="open-add-showcase-btn" class="admin-primary"><span data-admin-ar="سجّل صورة">Register photo</span></button>
+        </div>
+        <p role="status"></p>
+        <div id="showcase-admin-list"></div>
+      </section>
+      <section id="tab-policies" class="hidden"><div id="policy-editor"></div></section>
+
+      <!-- ========================================== -->
+      <!-- TAB 5: SETTINGS & BACKUP                   -->
+      <!-- ========================================== -->
+      <section id="tab-settings" class="hidden space-y-6">
+        <nav class="admin-actions" aria-label="Settings sections">
+          <a href="#setting-whatsapp-number" data-settings-link><span data-admin-ar="هوية المتجر">Store identity</span></a>
+          <a href="#delivery-owner-settings" data-settings-link><span data-admin-ar="الشحن">Shipping</span></a>
+          <a href="#payment-accounts-manager" data-settings-link><span data-admin-ar="الدفع">Payments</span></a>
+          <a href="#print-owner-settings" data-settings-link><span data-admin-ar="الطباعة المخصصة">Custom printing</span></a>
+        </nav>
+        
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+          
+          <!-- General Store Settings -->
+          <div class="lg:col-span-12 bg-white p-6 rounded-3xl border border-zinc-200 shadow-sm space-y-6">
+            <h2><span data-admin-ar="هوية المتجر وتفضيلاته">Store identity and preferences</span></h2>
+            <form onsubmit="handleSaveStoreSettings(event)" class="editorial-form">
+              <label><span data-admin-ar="اسم المتجر">Store name</span><input value="STICKIFY 21" readonly></label>
+              <label><span data-admin-ar="لغة المتجر الأساسية">Default store language</span><input value="English" readonly></label>
+              <label><span data-admin-ar="رقم موبايل واتساب">WhatsApp mobile number</span><input type="tel" id="setting-whatsapp-number" required dir="ltr" autocomplete="tel"></label>
+              <label><span data-admin-ar="ملف اللوجو في المشروع">Logo file in this project</span><input id="setting-logo-path" required dir="ltr" placeholder="logo.jpg"></label>
+              <label><span data-admin-ar="الوضع الافتراضي للمتجر">Default storefront theme</span><select id="setting-default-theme"><option value="light" data-admin-ar="فاتح">Light</option><option value="dark" data-admin-ar="داكن">Dark</option></select></label>
+              <button type="submit" id="save-settings-btn" class="admin-primary"><span data-admin-ar="احفظ إعدادات المتجر">Save store settings</span></button>
+              <p role="status"></p>
+            </form>
+
+            <!-- Backup & Disaster Recovery Tools -->
+            <div class="pt-6 border-t border-zinc-100 space-y-4">
+              <div>
+              <h3 class="text-sm font-extrabold text-zinc-900"><span data-admin-ar="النسخ الاحتياطي واستعادة البيانات">Backup and restore</span></h3>
+                <p class="text-[11px] text-zinc-500 mt-0.5"><span data-admin-ar="تصدير واستيراد الكتالوج، الطلبات، والخصومات">Export or restore the local catalog, orders, coupons and settings.</span></p>
+              </div>
+
+              <div class="flex flex-col gap-2.5">
+                <button onclick="exportAllDataJson()" class="w-full py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 font-bold text-xs transition flex items-center justify-center gap-2">
+                  <span> <span data-admin-ar="تصدير نسخة احتياطية كاملة (JSON)">Export local backup (JSON)</span></span>
+                </button>
+
+                <label class="w-full cursor-pointer py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-800 font-bold text-xs transition flex items-center justify-center gap-2">
+                  <span> <span data-admin-ar="استيراد نسخة احتياطية (JSON)">Restore local backup (JSON)</span></span>
+                  <input type="file" id="setting-import-json-file" accept=".json" class="hidden" onchange="importDataJson(event)">
+                </label>
+
+                <button onclick="handleResetDemoDataWithPrompt()" class="w-full py-2.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-bold text-xs transition flex items-center justify-center gap-1.5 border border-red-200">
+                  <span> <span data-admin-ar="إعادة ضبط المصنع للبيانات التجريبية">Reset demo data</span></span>
+                </button>
+              </div>
+
+              <!-- Storage Usage Meter (A13) -->
+              <div id="storage-usage-meter" class="p-4 bg-zinc-50 border border-zinc-200 rounded-2xl space-y-2">
+                <div class="flex items-center justify-between text-xs font-bold text-zinc-700">
+                  <span><span data-admin-ar="استهلاك الذاكرة المحلية (Storage Meter):">Browser storage estimate</span></span>
+                  <span id="storage-meter-text" class="font-mono text-zinc-900">0 KB / 5 MB</span>
+                </div>
+                <div class="w-full h-2 bg-zinc-200 rounded-full overflow-hidden">
+                  <div id="storage-meter-bar" class="h-full bg-[#FF5000] rounded-full transition-all duration-500" style="width: 1%;"></div>
+                </div>
+                <p class="text-[10px] text-zinc-400"><span data-admin-ar="إجمالي حجم الطلبات والكتالوج وإعدادات المتجر والصور المخزنة محلياً.">Approximate size of the records stored locally.</span></p>
+              </div>
+            </div>
+
+            <!-- Change Passcode (R11) -->
+            <div class="pt-6 border-t border-zinc-100 space-y-3">
+              <div>
+                <h4 class="text-sm font-extrabold text-zinc-900"><span data-admin-ar="أمان لوحة التحكم (رمز الدخول PIN)">Demo passcode</span></h4>
+                <p class="text-[11px] text-zinc-500 mt-0.5"><span data-admin-ar="تغيير رمز الدخول لحماية لوحة الإدارة عبر جلسات المتصفح">Change the local demo passcode for this browser.</span></p>
+              </div>
+
+              <form onsubmit="handleChangePasscode(event)" class="space-y-3 text-xs">
+                <div>
+                  <label for="change-old-passcode" class="block font-bold text-zinc-700 mb-1"><span data-admin-ar="رمز الدخول الحالي *">Current passcode</span></label>
+                  <input type="password" id="change-old-passcode" required autocomplete="current-password" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2 font-mono text-zinc-900 focus:outline-none focus:border-zinc-900">
+                </div>
+                <div>
+                  <label for="change-new-passcode" class="block font-bold text-zinc-700 mb-1"><span data-admin-ar="رمز الدخول الجديد *">New passcode</span></label>
+                  <input type="password" id="change-new-passcode" required minlength="4" autocomplete="new-password" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2 font-mono text-zinc-900 focus:outline-none focus:border-zinc-900">
+                </div>
+                <button type="submit" id="change-passcode-btn" class="w-full py-2.5 rounded-xl bg-zinc-900 hover:bg-black text-white font-bold text-xs transition shadow-sm">
+                  <span data-admin-ar="تحديث رمز الدخول">Update passcode</span>
+                </button>
+              </form>
+            </div>
+
+          </div>
+
+        </div>
+
+        <div id="delivery-owner-settings" class="print-owner"></div>
+        <div id="print-owner-settings" class="print-owner"></div>
+
+        <!-- Custom Print Upload Limits Settings (R14) -->
+        <div id="custom-upload-settings-card" class="bg-white p-6 rounded-3xl border border-zinc-200 shadow-sm space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-zinc-100 flex-wrap gap-2">
+            <div>
+              <h3 class="text-base font-extrabold text-zinc-900"><span data-admin-ar="إعدادات ملفات الطباعة المخصصة (R14)">Custom artwork uploads</span></h3>
+              <p class="text-xs text-zinc-500 mt-0.5"><span data-admin-ar="التحكم في الصيغ المسموحة وحدود الحجم وعدد الملفات في نموذج الطباعة المخصصة">Set file size and formats for custom artwork.</span></p>
+            </div>
+            <button type="button" onclick="saveCustomUploadSettings()" class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-black text-white text-xs font-bold transition shadow-sm">
+              <span data-admin-ar="حفظ حدود الرفع">Save upload limits</span>
+            </button>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-4 text-xs">
+            <div class="md:col-span-1">
+              <label for="setting-custom-max-mb" class="block font-bold text-zinc-700 mb-1"><span data-admin-ar="الحد الأقصى لحجم الملف (MB)">Maximum size (MB)</span></label>
+              <input type="number" id="setting-custom-max-mb" min="1" max="50" value="15" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3 py-2 font-mono text-zinc-900">
+            </div>
+            <div class="md:col-span-1">
+              <label for="setting-custom-max-files" class="block font-bold text-zinc-700 mb-1"><span data-admin-ar="الحد الأقصى لعدد الملفات">Maximum file count</span></label>
+              <input type="number" id="setting-custom-max-files" min="1" max="20" value="5" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3 py-2 font-mono text-zinc-900">
+            </div>
+            <div class="md:col-span-1">
+              <label for="setting-custom-exts" class="block font-bold text-zinc-700 mb-1"><span data-admin-ar="الصيغ المسموحة (مفصولة بفاصلة)">Allowed extensions, comma separated</span></label>
+              <input type="text" id="setting-custom-exts" value="png,jpg,jpeg,webp,gif,bmp,avif,tiff,tif,heic,svg,pdf,ai,eps,psd,cdr" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3 py-2 font-mono text-zinc-900" dir="ltr">
+            </div>
+          </div>
+        </div>
+
+        <div id="payment-accounts-manager" class="admin-panel">
+          <h3><span data-admin-ar="طرق الدفع">Payment methods</span></h3>
+          <p><span data-admin-ar="الدفع عند الاستلام متاح حسب محتويات السلة. التحويل يحتاج حساب مفعّل ومراجعة الإيصال.">Cash on delivery is available where the cart permits it. Transfer methods require an enabled account and manual receipt review.</span></p>
+          <div class="editorial-form">
+            <label class="admin-check"><input type="checkbox" id="pay-acc-cod-active" checked><span data-admin-ar="فعّل الدفع عند الاستلام">Enable cash on delivery</span></label>
+            <div id="payment-accounts-list" class="admin-field-grid">
+              <fieldset class="admin-panel editorial-form">
+                <legend>InstaPay</legend>
+                <label class="admin-check"><input type="checkbox" id="pay-acc-instapay-active"><span data-admin-ar="فعّل إنستاباي">Enable InstaPay</span></label>
+                <label><span data-admin-ar="عنوان إنستاباي">InstaPay address</span><input id="pay-acc-instapay-handle" dir="ltr" maxlength="120"></label>
+                <label><span data-admin-ar="اسم صاحب الحساب">Account holder</span><input id="pay-acc-instapay-holder" maxlength="120"></label>
+                <label><span data-admin-ar="تعليمات التحويل بالإنجليزي">English transfer instructions</span><textarea id="pay-acc-instapay-instructions" maxlength="240" rows="2" dir="ltr"></textarea></label>
+                <label><span data-admin-ar="تعليمات التحويل بالعربي">Arabic transfer instructions</span><textarea id="pay-acc-instapay-instructions-ar" maxlength="240" rows="2" dir="rtl"></textarea></label>
+              </fieldset>
+              <fieldset class="admin-panel editorial-form">
+                <legend>Vodafone Cash</legend>
+                <label class="admin-check"><input type="checkbox" id="pay-acc-vodafone-active"><span data-admin-ar="فعّل فودافون كاش">Enable Vodafone Cash</span></label>
+                <label><span data-admin-ar="رقم موبايل المحفظة">Wallet mobile number</span><input type="tel" id="pay-acc-vodafone-number" dir="ltr" maxlength="32"></label>
+                <label><span data-admin-ar="اسم صاحب المحفظة">Wallet holder</span><input id="pay-acc-vodafone-holder" maxlength="120"></label>
+                <label><span data-admin-ar="تعليمات التحويل بالإنجليزي">English transfer instructions</span><textarea id="pay-acc-vodafone-instructions" maxlength="240" rows="2" dir="ltr"></textarea></label>
+                <label><span data-admin-ar="تعليمات التحويل بالعربي">Arabic transfer instructions</span><textarea id="pay-acc-vodafone-instructions-ar" maxlength="240" rows="2" dir="rtl"></textarea></label>
+              </fieldset>
+            </div>
+            <div class="admin-actions"><button type="button" class="admin-primary" onclick="savePaymentAccountsSettings()"><span data-admin-ar="احفظ طرق الدفع">Save payment methods</span></button></div>
+            <p id="payment-settings-status" role="status"></p>
+          </div>
+        </div>
+
+        <!-- WhatsApp Templates Manager (A7) -->
+        <div id="whatsapp-templates-manager" class="bg-white p-6 rounded-3xl border border-zinc-200 shadow-sm space-y-4">
+          <div class="flex items-center justify-between pb-3 border-b border-zinc-100 flex-wrap gap-2">
+            <div>
+              <h3 class="text-base font-extrabold text-zinc-900"><span data-admin-ar="قوالب رسائل واتساب للعملاء (A7)">WhatsApp message templates</span></h3>
+              <p class="text-xs text-zinc-500 mt-0.5"><span data-admin-ar="تخصيص نصوص الرسائل المرسلة للزبائن مع المتغيرات: {name}, {order}, {tracking}, {courier}, {total}, {tracking_url}">Customize the manual message templates using {name}, {order}, {tracking}, {courier}, {total} and {tracking_url}.</span></p>
+            </div>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="resetWhatsAppTemplates()" class="px-3 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-bold transition">
+                <span data-admin-ar="استعادة الافتراضي">Reset templates</span>
+              </button>
+              <button type="button" onclick="saveWhatsAppTemplatesSettings()" class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-black text-white text-xs font-bold transition shadow-sm">
+                 <span data-admin-ar="حفظ القوالب">Save templates</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            <div class="p-4 rounded-2xl border border-zinc-200 bg-zinc-50 space-y-2">
+              <div class="flex items-center justify-between">
+                <label for="wa-template-ready" class="font-bold text-xs text-zinc-900"><span data-admin-ar="رسالة &quot;تم التجهيز&quot; (Ready)">Ready message</span></label>
+                <span class="text-[10px] text-zinc-400 font-mono">ready</span>
+              </div>
+              <textarea id="wa-template-ready" rows="4" class="w-full bg-white border border-zinc-200 rounded-xl p-3 text-xs text-zinc-900 focus:outline-none focus:border-zinc-900 font-sans leading-relaxed"></textarea>
+            </div>
+
+            <div class="p-4 rounded-2xl border border-zinc-200 bg-zinc-50 space-y-2">
+              <div class="flex items-center justify-between">
+                <label for="wa-template-shipped" class="font-bold text-xs text-zinc-900"><span data-admin-ar="رسالة &quot;تم الشحن&quot; (Shipped)">Shipped message</span></label>
+                <span class="text-[10px] text-zinc-400 font-mono">shipped</span>
+              </div>
+              <textarea id="wa-template-shipped" rows="4" class="w-full bg-white border border-zinc-200 rounded-xl p-3 text-xs text-zinc-900 focus:outline-none focus:border-zinc-900 font-sans leading-relaxed"></textarea>
+            </div>
+          </div>
+        </div>
+
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: ADD / EDIT PRODUCT                  -->
+  <!-- ========================================== -->
+  <div id="product-modal" role="dialog" aria-modal="true" aria-labelledby="product-modal-title" tabindex="-1" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+    <div onclick="closeProductModal()" class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+
+    <div class="relative bg-white rounded-3xl border border-zinc-200 p-6 sm:p-8 max-w-xl w-full shadow-2xl z-10 max-h-[90vh] overflow-y-auto">
+      
+      <div class="flex items-center justify-between pb-4 mb-4 border-b border-zinc-100">
+        <h3 id="product-modal-title" class="font-extrabold text-base text-zinc-900"><span data-admin-ar="إضافة منتج جديد">Add a product</span></h3>
+        <button type="button" onclick="closeProductModal()" aria-label="إغلاق محرر المنتج" data-order-aria-label="Close product editor" class="text-zinc-400 hover:text-black"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18L18 6M6 6l12 12"/></svg></button>
+      </div>
+
+      <form onsubmit="handleSaveProduct(event)" oninput="updateProductOfferPreview()" class="space-y-4 text-xs">
+        
+        <input type="hidden" id="prod-edit-id">
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="prod-sku" class="block font-bold text-zinc-700 mb-1"><span data-admin-ar="كود المنتج (SKU) *">SKU</span></label>
+            <div class="flex items-center gap-1.5">
+              <input type="text" id="prod-sku" required placeholder="e.g. DEV-05" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3 py-2 font-mono uppercase focus:outline-none focus:border-zinc-900">
+              <button type="button" onclick="suggestSkuForCurrentCategory()" class="px-2.5 py-2 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 font-bold text-[11px] whitespace-nowrap flex-shrink-0" title="Generate SKU">
+                Generate
+              </button>
+            </div>
+          </div>
+          <div>
+            <label for="prod-type" class="block font-bold text-zinc-700 mb-1"><span data-admin-ar="نوع المنتج *">Product type</span></label>
+            <select id="prod-type" onchange="handleProductTypeChange(this.value)" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2 focus:outline-none focus:border-zinc-900">
+              <option value="sticker">Sticker</option>
+              <option value="bookmark">Bookmark</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="prod-name-ar" class="block font-bold text-zinc-700 mb-1"><span data-admin-ar="الاسم بالعربي *">Arabic name</span></label>
+            <input type="text" id="prod-name-ar" required placeholder="" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2 focus:outline-none focus:border-zinc-900">
+          </div>
+          <div>
+            <label for="prod-name-en" class="block font-bold text-zinc-700 mb-1"><span data-admin-ar="الاسم بالإنجليزي">English name</span></label>
+            <input type="text" id="prod-name-en" placeholder="e.g. Astronaut in Space" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2 focus:outline-none focus:border-zinc-900">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-3 gap-3">
+          <div>
+            <label for="prod-price" class="block font-bold text-zinc-700 mb-1">Base override (EGP)</label>
+            <input type="number" id="prod-price" min=".01" step=".01" max="1000000" placeholder="Inherit" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2 font-mono focus:outline-none focus:border-zinc-900">
+          </div>
+          <div>
+            <label for="prod-category" class="block font-bold text-zinc-700 mb-1"><span data-admin-ar="القسم (Category) *">Category</span></label>
+            <select id="prod-category" onchange="refreshProductCategoryPreview()" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-2 py-2 focus:outline-none focus:border-zinc-900">
+              <!-- Dynamically populated from adminState.categories -->
+            </select>
+          </div>
+          <div>
+            <label for="prod-finish" class="block font-bold text-zinc-700 mb-1"><span data-admin-ar="الخامة (Finish) *">Default finish</span></label>
+            <select id="prod-finish" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-2 py-2 focus:outline-none focus:border-zinc-900">
+              <option value="glossy">Glossy</option>
+              <option value="matte">Matte</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="prod-badge" class="block font-bold text-zinc-700 mb-1"><span data-admin-ar="الشارة بالعربي (Badge AR)">Arabic badge</span></label>
+            <input type="text" id="prod-badge" placeholder="" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2 focus:outline-none focus:border-zinc-900">
+          </div>
+          <div>
+            <label for="prod-badge-en" class="block font-bold text-zinc-700 mb-1"><span data-admin-ar="الشارة بالإنجليزي (Badge EN)">English badge</span></label>
+            <input type="text" id="prod-badge-en" placeholder="e.g. New or Bestseller" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2 focus:outline-none focus:border-zinc-900" dir="ltr">
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label for="prod-desc" class="block font-bold text-zinc-700 mb-1"><span data-admin-ar="الوصف بالعربي *">Arabic description</span></label>
+            <input type="text" id="prod-desc" placeholder="" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2 focus:outline-none focus:border-zinc-900">
+          </div>
+          <div>
+            <label for="prod-desc-en" class="block font-bold text-zinc-700 mb-1"><span data-admin-ar="الوصف بالإنجليزي (English Description)">English description</span></label>
+            <input type="text" id="prod-desc-en" placeholder="Short English description..." class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2 focus:outline-none focus:border-zinc-900" dir="ltr">
+          </div>
+        </div>
+
+        <fieldset id="prod-sticker-variants" class="p-3 border border-zinc-200 rounded-2xl space-y-2">
+          <legend class="font-bold">Available variants</legend>
+          <div class="flex flex-wrap gap-3">
+            <label><input type="checkbox" name="prod-size" value="small" checked> 6 cm</label>
+            <label><input type="checkbox" name="prod-size" value="medium" checked> 8 cm</label>
+            <label><input type="checkbox" name="prod-size" value="large" checked> 10 cm</label>
+          </div>
+          <div class="flex flex-wrap gap-3">
+            <label><input type="checkbox" name="prod-finish-option" value="matte" checked> Matte</label>
+            <label><input type="checkbox" name="prod-finish-option" value="glossy" checked> Glossy</label>
+          </div>
+        </fieldset>
+        <details class="rounded-2xl border border-zinc-200 p-3">
+          <summary class="font-bold">Override individual variant prices</summary>
+          <div id="prod-variant-prices" class="grid sm:grid-cols-2 gap-3 mt-3"></div>
+        </details>
+        <div class="rounded-2xl border border-zinc-200 p-3 space-y-2">
+          <h4 class="font-bold">Price and availability preview</h4>
+          <p id="prod-publish-preview" aria-live="polite"></p>
+          <div id="prod-price-preview"></div>
+        </div>
+
+        <!-- Inventory Stock Control -->
+        <div class="grid grid-cols-2 gap-3 p-3 bg-zinc-50 border border-zinc-200 rounded-2xl">
+          <div>
+            <label for="prod-stock-quantity" class="block font-bold text-zinc-700 mb-1"><span data-admin-ar="الكمية المتوفرة بالمخزون *">Stock quantity</span></label>
+            <input type="number" id="prod-stock-quantity" min="0" placeholder="Untracked" class="w-full bg-white border border-zinc-200 rounded-xl px-3 py-2 font-mono text-zinc-900 focus:outline-none focus:border-zinc-900">
+          </div>
+          <div class="flex items-center pt-5">
+            <label class="flex items-center gap-2 cursor-pointer select-none">
+              <input type="checkbox" id="prod-in-stock" checked class="w-4 h-4 text-[#FF5000] rounded focus:ring-0">
+              <span class="font-bold text-zinc-800 text-xs"><span data-admin-ar="متوفر للطلب (In Stock)">Available to order</span></span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Product Image Upload & Live Preview (R14: PNG Only) -->
+        <div class="bg-zinc-50 border border-zinc-200/90 rounded-2xl p-4 space-y-3">
+          <div class="flex items-center justify-between">
+            <span class="font-bold text-zinc-800"><span data-admin-ar="صورة الاستيكر أو البوك مارك (PNG شفاف فقط):">Product artwork</span></span>
+            <span class="text-[10px] text-zinc-400 font-mono">Lossless PNG (Alpha) / URL / SVG</span>
+          </div>
+
+          <div class="flex items-center gap-4">
+            <div id="prod-preview-box" class="w-20 h-20 rounded-2xl bg-white border border-zinc-200 flex items-center justify-center overflow-hidden flex-shrink-0 shadow-inner p-1.5">
+              <span id="prod-preview-placeholder" class="text-zinc-500 text-xs font-mono"><span data-admin-ar="معاينة">Preview</span></span>
+            </div>
+
+            <div class="flex-grow space-y-2">
+              <label class="w-full cursor-pointer py-2 px-3 rounded-xl bg-white border border-dashed border-zinc-300 hover:border-zinc-900 hover:bg-zinc-50 text-zinc-700 font-bold flex items-center justify-center gap-2 transition text-xs shadow-sm">
+                <span><span data-admin-ar="رفع صورة PNG بخلفية شفافة (حفظ PNG بدون فقدان)">Upload PNG</span></span>
+                <input type="file" id="prod-file-input" accept="image/png,.png" class="sr-only" onchange="handleProductFileUpload(event)">
+              </label>
+
+              <p id="prod-file-error" class="text-red-600 text-[11px] font-bold hidden"></p>
+
+              <div id="prod-alpha-warning" class="hidden p-2.5 rounded-xl bg-amber-50 border border-amber-300 text-[11px] text-amber-900 space-y-2">
+                <p class="font-bold"><span data-admin-ar="تنبيه: هذه الصورة بصيغة PNG لكنها لا تحتوي على خلفية شفافة (مصمتة). يفضل استخدام PNG مفرغ لقص Die-cut.">This PNG has an opaque background. Transparent artwork is recommended for die-cut stickers.</span></p>
+                <div class="flex items-center gap-2">
+                  <button type="button" id="prod-alpha-confirm-btn" onclick="confirmOpaqueProductPng()" class="px-3 py-1 rounded-lg bg-amber-500 hover:bg-amber-400 text-zinc-950 font-bold text-[11px] transition">
+                    Use opaque artwork
+                  </button>
+                  <button type="button" onclick="cancelOpaqueProductPng()" class="px-3 py-1 rounded-lg bg-white border border-amber-300 text-amber-900 font-bold text-[11px] transition">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+
+              <input type="text" id="prod-image" placeholder="Artwork path or URL" oninput="updateProductPreview()" class="w-full bg-white border border-zinc-200 rounded-xl px-3.5 py-2 text-xs text-zinc-900 focus:outline-none focus:border-zinc-900">
+            </div>
+          </div>
+
+          <div>
+            <label for="prod-svg-input" class="block font-bold text-zinc-600 mb-1 text-[11px]"><span data-admin-ar="أو كود SVG مخصص (اختياري بدلاً من الصورة):">SVG artwork (optional)</span></label>
+            <textarea id="prod-svg-input" rows="2" placeholder='<svg viewBox="0 0 160 160">...</svg>' oninput="updateProductPreview()" class="w-full bg-white border border-zinc-200 rounded-xl p-2.5 font-mono text-[11px] text-zinc-900 focus:outline-none focus:border-zinc-900"></textarea>
+          </div>
+        </div>
+
+        <button type="submit" id="prod-submit-btn" class="w-full py-3.5 rounded-2xl bg-[#FF5000] hover:bg-[#E04600] text-white font-bold text-xs transition shadow-sm flex items-center justify-center gap-1.5">
+          <span id="prod-submit-btn-text">Save product</span>
+        </button>
+
+      </form>
+
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: IMPORT ORDER FROM WHATSAPP (DEMO)   -->
+  <!-- ========================================== -->
+  <div id="whatsapp-import-modal" role="dialog" aria-modal="true" aria-labelledby="whatsapp-import-title" tabindex="-1" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+    <div onclick="closeWhatsAppImportModal()" class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+
+    <div class="relative bg-white rounded-3xl border border-zinc-200 p-6 sm:p-8 max-w-lg w-full shadow-2xl z-10 space-y-4">
+      <div class="flex items-center justify-between pb-3 border-b border-zinc-100">
+        <div class="flex items-center gap-2">
+          <span class="text-xl"></span>
+          <h2 id="whatsapp-import-title" class="font-extrabold text-base text-zinc-900" data-order-en="Import WhatsApp order">استيراد طلب من واتساب</h2>
+        </div>
+        <button type="button" onclick="closeWhatsAppImportModal()" aria-label="إغلاق الاستيراد" data-order-aria-label="Close import" class="text-zinc-400 hover:text-black"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18L18 6M6 6l12 12"/></svg></button>
+      </div>
+
+      <div class="p-3.5 bg-amber-50 border border-amber-200/80 rounded-2xl text-xs text-amber-900 leading-relaxed">
+        <p data-order-en="Review the imported order and payment details before preparing it.">راجع تفاصيل الطلب والدفع بعد الاستيراد وقبل بدء التجهيز.</p>
+      </div>
+
+      <div>
+        <label for="whatsapp-import-input" class="block text-xs font-bold text-zinc-700 mb-1.5" data-order-en="WhatsApp message or order code (S21CODE:…)">الصق رسالة الواتساب بالكامل أو كود الطلب (S21CODE:...):</label>
+        <textarea id="whatsapp-import-input" rows="6" placeholder="الصق هنا رسالة الواتساب أو كود الطلب..." data-order-placeholder="Paste a WhatsApp message or order code" class="w-full bg-zinc-50 border border-zinc-200 rounded-2xl p-3 text-xs text-zinc-900 font-mono focus:outline-none focus:border-zinc-900"></textarea>
+      </div>
+
+      <div class="flex items-center justify-end gap-2 pt-2">
+        <button onclick="closeWhatsAppImportModal()" class="px-4 py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-xs font-bold transition" data-order-en="Cancel">
+          إلغاء
+        </button>
+        <button onclick="submitWhatsAppImport()" id="whatsapp-import-submit-btn" class="px-6 py-2.5 rounded-xl bg-[#FF5000] hover:bg-[#E04600] text-white text-xs font-bold transition shadow-sm" data-order-en="Import order">
+          استيراد وتأكيد الطلب
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: ORDER DETAILS & AUDIT TIMELINE      -->
+  <!-- ========================================== -->
+  <div id="order-detail-modal" role="dialog" aria-modal="true" aria-labelledby="modal-order-id" tabindex="-1" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+    <div onclick="closeOrderDetailModal()" class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+
+    <div class="relative bg-white rounded-3xl border border-zinc-200 p-6 sm:p-8 max-w-2xl w-full shadow-2xl z-10 max-h-[92vh] overflow-y-auto space-y-5 text-xs">
+      
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between pb-4 border-b border-zinc-100">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-zinc-100 flex items-center justify-center text-xl"></div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h3 id="modal-order-id" class="font-extrabold text-base font-mono text-[#FF5000]">#S21-XXXX</h3>
+              <span id="modal-order-status-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold border">--</span>
+            </div>
+            <p id="modal-order-date" class="text-[11px] text-zinc-400 font-mono mt-0.5">--</p>
+          </div>
+        </div>
+        <button onclick="closeOrderDetailModal()" aria-label="إغلاق" data-order-aria-label="Close order details" class="text-zinc-400 hover:text-black text-base font-bold"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18L18 6M6 6l12 12"/></svg></button>
+      </div>
+
+      <!-- Customer Details Card -->
+      <div class="bg-zinc-50 border border-zinc-200/80 rounded-2xl p-4 space-y-2">
+        <h4 class="font-bold text-zinc-900 text-xs flex items-center gap-1.5">
+          <span data-order-en="Customer and delivery"> بيانات العميل والشحن</span>
+        </h4>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+          <div>
+            <span class="text-zinc-400 block text-[10px]" data-order-en="Name">الاسم:</span>
+            <strong id="modal-customer-name" class="text-zinc-900">--</strong>
+          </div>
+          <div>
+            <span class="text-zinc-400 block text-[10px]" data-order-en="Phone">الهاتف:</span>
+            <a id="modal-customer-phone" href="#" target="_blank" class="font-mono font-bold text-[#FF5000] hover:underline" dir="ltr">--</a>
+          </div>
+          <div>
+            <span class="text-zinc-400 block text-[10px]" data-order-en="Governorate">المحافظة:</span>
+            <span id="modal-customer-gov" class="text-zinc-900 font-bold">--</span>
+          </div>
+          <div>
+            <span class="text-zinc-400 block text-[10px]" data-order-en="Street address">العنوان التفصيلي:</span>
+            <span id="modal-customer-address" class="text-zinc-700">--</span>
+          </div>
+        </div>
+        <div id="modal-shipping-details" class="text-xs text-zinc-600"></div>
+        <div id="modal-customer-notes-box" class="pt-2 border-t border-zinc-200/60 hidden">
+          <span class="text-amber-800 font-bold block text-[10px]" data-order-en="Customer notes">ملاحظات خاصة:</span>
+          <p id="modal-customer-notes" class="text-amber-900"></p>
+        </div>
+      </div>
+
+      <!-- Payment & Proof Verification Card (R12) -->
+      <div id="modal-payment-card" class="bg-zinc-50 border border-zinc-200/80 rounded-2xl p-4 space-y-3">
+        <div class="flex items-center justify-between">
+          <h4 class="font-bold text-zinc-900 text-xs flex items-center gap-1.5">
+            <span data-order-en="Payment and receipt"> تفاصيل الدفع وإشعار التحويل (R12)</span>
+          </h4>
+          <span id="modal-payment-method-badge" class="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-zinc-200 text-zinc-800 font-mono">--</span>
+        </div>
+        
+        <div class="flex items-start gap-4">
+          <!-- Proof Image Thumbnail -->
+          <div id="modal-payment-proof-container" class="hidden flex-shrink-0">
+            <span class="text-zinc-400 block text-[10px] mb-1" data-order-en="Transfer receipt">إشعار التحويل:</span>
+            <button type="button" onclick="openFullProofImageModal()" aria-label="عرض الإيصال" data-order-aria-label="View receipt">
+            <img id="modal-payment-proof-thumb" class="w-16 h-16 object-cover rounded-xl border border-zinc-300 cursor-pointer hover:opacity-90 shadow-sm" alt="صورة إثبات التحويل" data-order-alt="Transfer receipt image" title="اضغط للتكبير" data-order-title="View full receipt">
+            </button>
+          </div>
+
+          <div class="flex-grow space-y-2 text-xs">
+            <div class="flex items-center justify-between">
+              <span class="text-zinc-500" data-order-en="Payment status">حالة التحقق:</span>
+              <span id="modal-payment-status-badge" class="font-bold px-2 py-0.5 rounded text-[11px]">--</span>
+            </div>
+            <p id="modal-payment-reference" class="text-zinc-600 break-words"></p>
+            <div class="flex items-center gap-2 pt-1 flex-wrap">
+              <button type="button" id="verify-payment-btn" onclick="verifyCurrentOrderPayment()" class="px-3.5 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs transition shadow-sm" data-order-en="Record payment received">
+                 تأكيد استلام الدفعة
+              </button>
+              <select id="modal-payment-status-select" aria-label="حالة الدفع" data-order-aria-label="Payment status" onchange="handleModalPaymentStatusChange(this.value)" class="bg-white border border-zinc-200 rounded-xl px-2.5 py-1 text-xs font-semibold text-zinc-800">
+                <option value="unpaid" data-order-en="Unpaid">غير مدفوع (Unpaid)</option>
+                <option value="pending_proof" data-order-en="Awaiting receipt">بانتظار الإشعار (Pending Proof)</option>
+                <option value="proof_received" data-order-en="Receipt under review">تم استلام الإشعار (Proof Received)</option>
+                <option value="verified" data-order-en="Payment received">تم التحقق بنجاح (Verified)</option>
+                <option value="rejected" data-order-en="Rejected">مرفوض</option>
+              </select>
+            </div>
+            <div id="modal-unverified-payment-warning" class="hidden text-amber-700 text-[11px] font-bold bg-amber-50 p-2 rounded-xl border border-amber-200" data-order-en="The transfer is awaiting verification.">
+              ️ تنبيه: لم يتم التحقق من صحة الدفع عبر إنستاباي/المحفظة بعد.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <section class="bg-zinc-50 border border-zinc-200 rounded-2xl p-4 space-y-2">
+        <h4 class="font-bold text-zinc-900" data-order-en="Internal notes">ملاحظات الإدارة</h4>
+        <p class="text-zinc-600" data-order-en="Visible in the admin order record.">تظهر في سجل الطلب في لوحة الإدارة.</p>
+        <ul id="modal-internal-notes" class="space-y-2" aria-live="polite"></ul>
+        <form onsubmit="saveInternalOrderNote(event)" class="space-y-2">
+          <label class="sr-only" for="modal-internal-note-input" data-order-en="Add an internal note">إضافة ملاحظة داخلية</label>
+          <textarea id="modal-internal-note-input" class="block w-full border border-zinc-200 rounded-xl bg-white p-2" maxlength="2000" rows="2" required></textarea>
+          <button id="modal-internal-note-save" type="submit" class="px-3 py-2 rounded-xl bg-zinc-900 text-white font-bold" data-order-en="Add note">إضافة ملاحظة</button>
+        </form>
+      </section>
+
+      <!-- Items List -->
+      <div class="space-y-3">
+        <h4 class="font-bold text-zinc-900 text-xs"><span data-order-en="Order items">العناصر المطلوبة</span> (<span id="modal-items-count">0</span>)</h4>
+        <div id="modal-items-container" class="space-y-2 max-h-60 overflow-y-auto pr-1">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+
+      <!-- Financial Totals Summary -->
+      <div id="modal-finance-summary" class="bg-zinc-50 p-3.5 rounded-2xl border border-zinc-200/80 space-y-1.5 text-xs font-mono">
+        <div class="flex justify-between text-zinc-500">
+          <span class="font-sans" data-order-en="Subtotal">المجموع الفرعي:</span>
+          <span id="modal-subtotal">0 ج.م</span>
+        </div>
+        <div class="flex justify-between text-zinc-500">
+          <span class="font-sans" data-order-en="Shipping">مصاريف الشحن:</span>
+          <span id="modal-shipping">0 ج.م</span>
+        </div>
+        <div id="modal-discount-row" class="flex justify-between hidden">
+          <span class="font-sans" data-order-en="Discount">الخصم (كوبون):</span>
+          <span id="modal-discount">-0 ج.م</span>
+        </div>
+        <div class="flex justify-between text-zinc-900 font-bold text-sm border-t border-zinc-200 pt-1.5">
+          <span class="font-sans" data-order-en="Total">الإجمالي النهائي:</span>
+          <span id="modal-total" class="text-[#FF5000]">0 ج.م</span>
+        </div>
+      </div>
+
+      <!-- Status History / Audit Trail Timeline -->
+      <div class="space-y-2">
+        <h4 class="font-bold text-zinc-900 text-xs" data-order-en="Status history">سجل دورة حياة الطلب (Audit Trail):</h4>
+        <div id="modal-status-timeline" class="space-y-2 ps-2 border-s-2 border-zinc-200 ms-2">
+          <!-- Dynamically populated -->
+        </div>
+      </div>
+
+      <!-- Action Footer -->
+      <div class="flex items-center justify-between pt-4 border-t border-zinc-100 flex-wrap gap-2">
+        <div class="flex items-center gap-2">
+          <label for="modal-status-select" class="font-bold text-zinc-700" data-order-en="Update status">تحديث الحالة:</label>
+          <select id="modal-status-select" onchange="handleModalStatusChange(this.value)" class="bg-zinc-50 border border-zinc-200 rounded-xl px-3 py-2 font-bold text-xs text-zinc-900 focus:outline-none focus:border-[#FF5000]">
+            <!-- Valid options only -->
+          </select>
+          <div id="modal-quick-step-container"></div>
+        </div>
+
+        <div class="flex items-center gap-2">
+          <button id="modal-cancel-order-btn" onclick="promptCancelCurrentOrder()" class="px-3 py-2 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 font-bold transition" data-order-en="Cancel order">
+             إلغاء الطلب
+          </button>
+          <a id="modal-print-slip-link" href="#" target="_blank" rel="noopener" class="px-4 py-2 rounded-xl bg-zinc-900 hover:bg-black text-white font-bold transition flex items-center gap-1.5 shadow-sm">
+            <span data-order-en="Packing slip">️ إذن التجهيز</span>
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path stroke-linecap="round" stroke-linejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25"/></svg>
+          </a>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: SHIPPING DISPATCH & TRACKING (R2, A3)-->
+  <!-- ========================================== -->
+  <div id="shipping-dispatch-modal" role="dialog" aria-modal="true" aria-labelledby="shipping-dispatch-heading" tabindex="-1" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+    <div onclick="closeShippingDispatchModal()" class="absolute inset-0 bg-black/60 backdrop-blur-sm"></div>
+
+    <div class="relative bg-white rounded-3xl border border-zinc-200 p-6 sm:p-8 max-w-md w-full shadow-2xl z-10 space-y-4 text-xs">
+      <div class="flex items-center justify-between pb-3 border-b border-zinc-100">
+        <div class="flex items-center gap-2">
+          <span class="text-xl"></span>
+          <div>
+            <h3 id="shipping-dispatch-heading" class="font-extrabold text-base text-zinc-900" data-order-en="Confirm dispatch">تأكيد شحن الطلب</h3>
+            <p id="ship-modal-order-subtitle" class="text-zinc-400 font-mono text-[11px]">#S21-ORD</p>
+          </div>
+        </div>
+        <button onclick="closeShippingDispatchModal()" aria-label="إغلاق" data-order-aria-label="Close dispatch" class="text-zinc-400 hover:text-black font-bold"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18L18 6M6 6l12 12"/></svg></button>
+      </div>
+
+      <div class="space-y-3">
+        <div>
+          <label for="ship-courier-select" class="block font-bold text-zinc-700 mb-1" data-order-en="Courier (required)">شركة الشحن أو المندوب *</label>
+          <select id="ship-courier-select" onchange="toggleCustomCourierInput(this.value)" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3 py-2.5 font-bold text-zinc-900 focus:outline-none focus:border-zinc-900">
+            <option value="بوسطة (Bosta)" data-order-en="Bosta">بوسطة (Bosta)</option>
+            <option value="أرامكس (Aramex)" data-order-en="Aramex">أرامكس (Aramex)</option>
+            <option value="مندوب خاص (Private Courier)" data-order-en="Private courier">مندوب خاص (Private Courier)</option>
+            <option value="other" data-order-en="Other courier">شركة أخرى / اسم مخصص...</option>
+          </select>
+          <input type="text" id="ship-courier-custom" maxlength="100" aria-label="اسم شركة الشحن" data-order-aria-label="Courier name" placeholder="اكتب اسم شركة الشحن أو المندوب..." data-order-placeholder="Enter courier name" class="w-full mt-2 bg-zinc-50 border border-zinc-200 rounded-xl px-3 py-2 hidden text-zinc-900 focus:outline-none focus:border-zinc-900">
+        </div>
+
+        <div>
+          <label for="ship-tracking-input" class="block font-bold text-zinc-700 mb-1" data-order-en="Tracking number (optional)">رقم البوليصة أو التتبع (اختياري)</label>
+          <input type="text" id="ship-tracking-input" maxlength="100" placeholder="مثال: BOSTA-12345678" data-order-placeholder="Example BOSTA-12345678" class="w-full bg-zinc-50 border border-zinc-200 rounded-xl px-3.5 py-2 font-mono text-zinc-900 focus:outline-none focus:border-zinc-900">
+          <span class="text-[10px] text-zinc-400 mt-1 block" data-order-en="The tracking number appears on the guest tracking page.">سيظهر هذا الرقم للعميل في رسالة الواتساب وصفحة التتبع.</span>
+        </div>
+      </div>
+
+      <!-- Action Buttons -->
+      <div class="space-y-2 pt-2">
+        <button id="confirm-ship-btn" onclick="confirmShippingDispatch()" class="w-full py-3 rounded-2xl bg-zinc-900 hover:bg-black text-white font-bold text-xs transition shadow-sm" data-order-en="Mark as shipped">
+          تأكيد الشحن وتحديث الحالة إلى "تم الشحن"
+        </button>
+
+        <a id="ship-whatsapp-link" href="#" target="_blank" rel="noopener" class="w-full py-3 rounded-2xl bg-[#25D366] hover:bg-[#20ba59] text-white font-bold text-xs flex items-center justify-center gap-2 transition shadow-sm hidden">
+          <span data-order-en="Open WhatsApp draft">فتح واتساب برسالة للعميل</span>
+          <span></span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================== -->
+  <!-- MODAL: SHOWCASE ITEM (ADD / EDIT) (R8)     -->
+  <!-- ========================================== -->
+  <dialog id="showcase-item-modal" class="admin-panel" aria-labelledby="showcase-modal-title">
+    <form class="editorial-form">
+      <h2 id="showcase-modal-title"><span data-admin-ar="صورة مقدمة من عميل">Customer photo submission</span></h2>
+      <label><span data-admin-ar="الصورة (PNG أو JPEG أو WebP)">Photo (PNG, JPEG, WebP)</span><input name="photo" id="showcase-file-input" type="file" accept=".png,.jpg,.jpeg,.webp"></label>
+      <div id="showcase-preview-box" class="gallery-admin-preview"></div>
+      <div class="admin-field-grid">
+        <label><span data-admin-ar="الوصف الإنجليزي">English caption</span><input name="captionEn" id="showcase-caption-en" maxlength="180" dir="ltr"></label>
+        <label><span data-admin-ar="الوصف العربي">Arabic caption</span><input name="captionAr" id="showcase-caption-ar" maxlength="180" dir="rtl"></label>
+      </div>
+      <label><span data-admin-ar="مكان وضع الاستيكر">Surface</span><select name="deviceTag">
+        <option value="other" data-admin-ar="أخرى">Other</option><option value="laptop" data-admin-ar="لابتوب">Laptop</option>
+        <option value="bottle" data-admin-ar="زجاجة">Bottle</option><option value="book" data-admin-ar="كتاب">Book</option>
+        <option value="notebook" data-admin-ar="كشكول">Notebook</option><option value="phone" data-admin-ar="موبايل">Phone</option>
+      </select></label>
+      <label class="admin-check"><input type="checkbox" name="consent"><span data-admin-ar="تم تسجيل موافقة العميل">Customer consent recorded</span></label>
+      <p role="status"></p>
+      <div class="admin-actions">
+        <button type="button" data-gallery-close><span data-admin-ar="إغلاق">Close</span></button>
+        <button id="save-showcase-btn" type="submit" class="admin-primary"><span data-admin-ar="احفظ الصورة">Save submission</span></button>
+      </div>
+    </form>
+  </dialog>
+
+  <!-- Status Undo Toast (10-second countdown) -->
+  <div id="status-undo-toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 hidden bg-zinc-900 text-white px-5 py-3 rounded-2xl shadow-2xl border border-zinc-700 flex items-center gap-4 text-xs font-bold">
+    <div class="flex items-center gap-2">
+      <span class="text-[#FF5000]">●</span>
+      <span id="status-undo-text" role="status">تم تحديث الحالة بنجاح.</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="handleUndoStatusChange()" class="px-3 py-1 bg-white text-zinc-900 rounded-xl hover:bg-zinc-100 transition shadow-sm">
+        <span data-order-en="Undo">تراجع</span> (<span id="status-undo-timer">10</span><span data-order-en="s"> ث</span>)
+      </button>
+      <button type="button" onclick="dismissStatusUndoToast()" aria-label="إغلاق الإشعار" data-order-aria-label="Dismiss status notification" class="text-zinc-400 hover:text-white text-sm"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+  </div>
+
+  <!-- Bulk Undo Toast (A5) -->
+  <div id="bulk-undo-toast" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 hidden bg-zinc-900 text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-zinc-700 flex items-center gap-4 text-xs font-bold">
+    <div class="flex items-center gap-2">
+      <span class="text-[#FF5000]">●</span>
+      <span id="bulk-undo-text">تم تنفيذ الإجراء الجماعي بنجاح.</span>
+    </div>
+    <div class="flex items-center gap-2">
+      <button onclick="handleBulkUndo()" class="px-3 py-1 bg-[#FF5000] text-white rounded-xl hover:bg-[#E04600] transition shadow-sm font-bold">
+        تراجع (<span id="bulk-undo-timer">10</span> ث)
+      </button>
+      <button type="button" onclick="dismissBulkUndoToast()" aria-label="إغلاق الإشعار" data-order-aria-label="Dismiss bulk change notification" class="text-zinc-400 hover:text-white text-sm"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18L18 6M6 6l12 12"/></svg></button>
+    </div>
+  </div>
+
+  <!-- Production Summary Modal (A15) -->
+  <div id="production-summary-modal" role="dialog" aria-modal="true" aria-labelledby="production-summary-heading" tabindex="-1" class="hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-3xl w-full p-6 max-h-[90vh] overflow-y-auto space-y-5 shadow-2xl">
+      <div class="flex items-center justify-between pb-3 border-b border-zinc-100">
+        <div>
+          <h2 id="production-summary-heading" class="text-base font-extrabold text-zinc-900" data-order-en="Print quantities">أمر تشغيل الإنتاج وتجميع كميات الطباعة</h2>
+          <p class="text-xs text-zinc-500" data-order-en="Quantities from confirmed orders and orders in preparation.">حصر إجمالي الاستيكرات المطلوبة ومقاساتها عبر الطلبات الجارية</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button onclick="document.body.classList.add('printing-production-summary'); window.print(); setTimeout(() => document.body.classList.remove('printing-production-summary'), 500);" class="no-print px-3.5 py-1.5 rounded-xl bg-[#FF5000] text-white font-bold text-xs hover:bg-[#E04600] transition">طباعة أمر الإنتاج</button>
+          <button type="button" onclick="closeProductionSummaryModal()" aria-label="إغلاق ملخص الطباعة" data-order-aria-label="Close print quantities" class="modal-close-btn p-2 rounded-xl hover:bg-zinc-100 text-zinc-400 hover:text-zinc-700 transition"><svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 18L18 6M6 6l12 12"/></svg></button>
+        </div>
+      </div>
+      <div id="production-summary-content" class="space-y-4 text-xs">
+        <!-- Rendered via JavaScript -->
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" role="status" aria-atomic="false" data-overlay-live class="fixed bottom-5 left-5 z-50 flex flex-col gap-2 max-w-sm"></div>
+
+  <!-- Admin JS Engine (ES Module) -->
+  <script type="module" src="admin.js"></script>
+</body>
+</html>

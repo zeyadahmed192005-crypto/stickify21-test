@@ -1,0 +1,359 @@
+@import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Readex+Pro:wght@400;500;600;700;800&family=Space+Grotesk:wght@500;700;800&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --brand-orange: #FF5000;
+  --brand-orange-hover: #E04600;
+  --brand-black: #0E0E10;
+  --brand-white: #FFFFFF;
+  --surface-base: #FAFAFA;
+  --surface-card: #FFFFFF;
+  --border-subtle: #EBEBEF;
+  --border-focus: #0E0E10;
+  --text-primary: #0E0E10;
+  --text-muted: #71717A;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  font-family: 'Readex Pro', 'Plus Jakarta Sans', sans-serif;
+  background-color: var(--surface-base);
+  color: var(--text-primary);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Custom Scrollbar - Minimal */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: #FAFAFA;
+}
+::-webkit-scrollbar-thumb {
+  background: #D4D4D8;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: var(--brand-orange);
+}
+
+/* Visual Category Cards (Sticka style) */
+.category-card {
+  position: relative;
+  overflow: hidden;
+  border-radius: 1.25rem;
+  background: #FFFFFF;
+  border: 1px solid #E4E4E7;
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+  cursor: pointer;
+}
+.category-card:hover {
+  transform: translateY(-4px);
+  border-color: #0E0E10;
+  box-shadow: 0 12px 24px -10px rgba(0, 0, 0, 0.08);
+}
+.category-card:hover .cat-thumb-img {
+  transform: scale(1.08) rotate(-2deg);
+}
+
+.cat-thumb-img {
+  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+/* Sticker Hover and Shadow */
+.sticker-item {
+  transition: transform 0.25s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.25s ease;
+}
+.sticker-item:hover {
+  transform: translateY(-4px);
+}
+
+.sticker-diecut-minimal {
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.08));
+  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.sticker-card:hover .sticker-diecut-minimal {
+  transform: scale(1.06) rotate(-2deg);
+  filter: drop-shadow(0 10px 20px rgba(255, 80, 0, 0.15)) drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
+}
+
+/* Device Mockup Canvas & Photorealistic Devices */
+.device-canvas-minimal {
+  background: #F4F4F6;
+  background-image: radial-gradient(#D4D4D8 1px, transparent 1px);
+  background-size: 20px 20px;
+}
+
+/* Realistic Neutral Laptop Lid */
+.mockup-laptop-realistic {
+  background: linear-gradient(145deg, #3A3D42 0%, #26282B 45%, #18191B 100%);
+  border: 2px solid #52555A;
+  box-shadow: 
+    0 25px 50px -12px rgba(0, 0, 0, 0.45),
+    inset 0 1px 2px rgba(255, 255, 255, 0.15),
+    inset 0 -1px 2px rgba(0, 0, 0, 0.5);
+  border-radius: 1.5rem;
+}
+
+/* Realistic Neutral Smartphone Back */
+.mockup-phone-realistic {
+  background: linear-gradient(150deg, #2D2F33 0%, #1A1B1D 50%, #0F1011 100%);
+  border: 4px solid #484B52;
+  box-shadow: 
+    0 25px 50px -10px rgba(0, 0, 0, 0.5),
+    inset 0 1px 3px rgba(255, 255, 255, 0.2),
+    inset 0 0 0 1px rgba(0, 0, 0, 0.8);
+  border-radius: 3rem;
+}
+
+/* Realistic Powder-Coat Cylindrical Tumbler */
+.mockup-bottle-realistic {
+  background: linear-gradient(to right, #111214 0%, #2C2E33 22%, #5A5D66 48%, #3A3C42 70%, #161719 100%);
+  border: 2px solid #45474E;
+  box-shadow: 
+    0 25px 45px -8px rgba(0, 0, 0, 0.4),
+    inset 0 2px 4px rgba(255, 255, 255, 0.25);
+  border-radius: 2rem;
+}
+
+/* Realistic Hardcover Novel / Book */
+.mockup-book-realistic {
+  background: linear-gradient(135deg, #18191E 0%, #22252C 50%, #141518 100%);
+  box-shadow: 
+    -12px 18px 30px -5px rgba(0, 0, 0, 0.4),
+    inset 4px 0 8px rgba(0, 0, 0, 0.6),
+    inset -2px 0 3px rgba(255, 255, 255, 0.1);
+  border-radius: 0.5rem 1rem 1rem 0.5rem;
+  border-left: 14px solid #0D0E11;
+}
+
+/* Realistic Kraft Spiral Notebook */
+.mockup-notebook-realistic {
+  background: #D9C3A5;
+  background-image: 
+    radial-gradient(#C4AE8F 15%, transparent 16%),
+    radial-gradient(#B8A181 15%, transparent 16%);
+  background-size: 8px 8px;
+  background-position: 0 0, 4px 4px;
+  border: 2px solid #B8A181;
+  box-shadow: 0 20px 40px -8px rgba(0, 0, 0, 0.25);
+  border-radius: 0.5rem 1rem 1rem 0.5rem;
+  border-left: 12px solid #8B2500;
+}
+
+
+/* Draggable placed sticker with realistic vinyl diecut border & depth */
+.mockup-placed-sticker {
+  position: absolute;
+  cursor: grab;
+  touch-action: none;
+  filter: 
+    drop-shadow(0 2px 4px rgba(0, 0, 0, 0.18))
+    drop-shadow(0 10px 18px rgba(0, 0, 0, 0.28));
+  user-select: none;
+  -webkit-user-select: none;
+  padding: 2px;
+}
+.mockup-placed-sticker svg,
+.mockup-placed-sticker img {
+  pointer-events: none;
+}
+.mockup-placed-sticker:active {
+  cursor: grabbing;
+  filter: 
+    drop-shadow(0 4px 8px rgba(0, 0, 0, 0.25))
+    drop-shadow(0 16px 28px rgba(0, 0, 0, 0.35));
+}
+.mockup-placed-sticker.selected {
+  outline: 2px dashed #FF5000;
+  outline-offset: 6px;
+  border-radius: 12px;
+}
+
+/* Vinyl diecut contour border & finishes */
+.sticker-diecut-contour {
+  filter: drop-shadow(0 0 1px #FFFFFF) drop-shadow(0 0 2px #FFFFFF);
+}
+.sticker-glossy-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(135deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.08) 35%, transparent 60%);
+  border-radius: inherit;
+}
+
+/* Showcase Carousel Marquee (R8) */
+.showcase-marquee {
+  display: flex;
+  gap: 1.25rem;
+  width: max-content;
+  animation: showcaseScroll 32s linear infinite;
+}
+.showcase-marquee:hover,
+.showcase-marquee:focus-within {
+  animation-play-state: paused;
+}
+@keyframes showcaseScroll {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-50%); }
+}
+[dir="rtl"] .showcase-marquee {
+  animation-name: showcaseScrollRtl;
+}
+@keyframes showcaseScrollRtl {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(50%); }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .showcase-marquee {
+    animation: none !important;
+    overflow-x: auto !important;
+  }
+}
+
+/* Ruler Overlay for True-to-Scale Studio (R7) */
+.mockup-ruler {
+  background: rgba(255, 255, 255, 0.92);
+  backdrop-filter: blur(4px);
+  border-bottom: 1.5px solid #0E0E10;
+  font-family: 'Space Grotesk', monospace;
+  user-select: none;
+}
+
+/* Size Pill Button on Sticker Cards */
+.size-pill-btn {
+  font-family: inherit;
+  user-select: none;
+}
+
+/* Floating WhatsApp button pulse */
+.floating-whatsapp {
+  box-shadow: 0 8px 24px rgba(37, 211, 102, 0.35);
+  transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+.floating-whatsapp:hover {
+  transform: scale(1.08) translateY(-2px);
+}
+
+/* Touch preview button always visible on touch devices */
+@media (hover: none) and (pointer: coarse) {
+  .touch-preview-visible {
+    opacity: 1 !important;
+  }
+}
+
+/* Wishlist Toggle Button (A10) */
+.wishlist-toggle-btn.active svg {
+  fill: #FF5000;
+  stroke: #FF5000;
+}
+
+/* Admin Dark Theme (A17) */
+html.dark, body.dark {
+  background-color: #0E0E10 !important;
+  color: #F4F4F5 !important;
+}
+html.dark .bg-white,
+html.dark header {
+  background-color: #18181B !important;
+  color: #F4F4F5 !important;
+}
+html.dark .bg-zinc-50 {
+  background-color: #121215 !important;
+}
+html.dark .bg-zinc-100 {
+  background-color: #27272A !important;
+}
+html.dark .text-zinc-900 {
+  color: #FAFAFA !important;
+}
+html.dark .text-zinc-700, html.dark .text-zinc-800 {
+  color: #E4E4E7 !important;
+}
+html.dark .text-zinc-500, html.dark .text-zinc-600 {
+  color: #A1A1AA !important;
+}
+html.dark .border-zinc-200, html.dark .border-zinc-100 {
+  border-color: #27272A !important;
+}
+
+/* Production Summary Print Sheet (A15) — scoped so packing-slip.html print is never hidden */
+@media print {
+  body.printing-production-summary * {
+    visibility: hidden;
+  }
+  body.printing-production-summary #production-summary-modal,
+  body.printing-production-summary #production-summary-modal * {
+    visibility: visible;
+  }
+  body.printing-production-summary #production-summary-modal {
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+    background: white !important;
+    color: black !important;
+  }
+  .no-print {
+    display: none !important;
+  }
+}
+
+/* Accessible Keyboard Focus Rings */
+button:focus-visible,
+a:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--brand-orange) !important;
+  outline-offset: 2px !important;
+}
+
+/* Mobile Touch Target Accessibility (P2-1: >= 44px on <= 640px viewports) */
+@media (max-width: 640px) {
+  header button,
+  header a,
+  main button,
+  section button,
+  .fixed button,
+  [role="dialog"] button,
+  .modal-close-btn,
+  .policy-tab-btn,
+  input:not([type="hidden"]):not([type="radio"]):not([type="checkbox"]):not([type="file"]),
+  select {
+    min-height: 44px;
+    min-width: 44px;
+  }
+  header button,
+  header a,
+  main button,
+  section button,
+  .fixed button,
+  [role="dialog"] button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .size-pill-btn {
+    flex-direction: column;
+    line-height: 1.15;
+  }
+}
+
+

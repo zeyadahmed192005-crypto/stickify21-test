@@ -1,0 +1,59 @@
+﻿.buy-page .studio-summary { padding:clamp(1rem,2vw,1.6rem); }
+.buy-page .studio-summary h2 { margin-block-end:.25rem; }
+.buy-layout { align-items:start; }
+.buy-cart-list,.buy-checkout-fields,.buy-next-links { display:grid; gap:var(--space-4); min-inline-size:0; }
+.buy-cart-item { display:grid; grid-template-columns:clamp(3.8rem,10vw,7.75rem) minmax(0,1fr) auto; align-items:start; gap:var(--space-4); }
+.buy-cart-art { display:grid; grid-template:minmax(0,1fr)/minmax(0,1fr); place-items:center; aspect-ratio:1; padding:8%; background:var(--raised); border-radius:var(--radius); }
+.buy-cart-art span { font-size:var(--caption-type); text-align:center; }
+.buy-cart-art img { inline-size:100%; block-size:100%; min-block-size:0; object-fit:contain; }
+.buy-pack-art { grid-template:repeat(2,minmax(0,1fr))/repeat(2,minmax(0,1fr)); }
+.buy-cart-copy { display:grid; gap:.2rem; min-inline-size:0; overflow-wrap:anywhere; }
+.buy-item-actions,.buy-quantity,.buy-coupon-row,.buy-order-id { display:flex; flex-wrap:wrap; gap:.35rem; align-items:center; }
+.buy-item-actions { margin-block-start:.5rem; }
+.buy-item-actions .foundation-button { padding-inline:.6rem; font-size:.84rem; }
+.buy-quantity output { min-inline-size:1.35rem; text-align:center; }
+.buy-line-price { font-size:var(--body-type); white-space:nowrap; }
+.buy-coupon-row { margin-block-start:.3rem; }
+.buy-coupon-row input { flex:1 1 5rem; }
+.buy-page :is(input[type=text],input[type=tel],textarea) {
+  background:var(--canvas); color:var(--copy); border:1px solid var(--control-line); border-radius:var(--radius);
+  min-block-size:44px; inline-size:100%; min-inline-size:0; padding:.5rem .65rem; font:inherit;
+}
+.buy-page textarea { resize:vertical; min-block-size:5rem; }
+.buy-page :is(input,textarea,select)[aria-invalid=true] { border-color:var(--danger); }
+.buy-error { color:var(--danger); font-size:.875rem; }
+.buy-error:empty,.buy-page [role=status]:empty { display:none; }
+.buy-shipping-progress { appearance:none; inline-size:100%; block-size:.45rem; border:0; border-radius:99px; overflow:hidden; background:var(--raised); }
+.buy-shipping-progress::-webkit-progress-bar { background:var(--raised); }
+.buy-shipping-progress::-webkit-progress-value { background:var(--brand-orange); }
+.buy-shipping-progress::-moz-progress-bar { background:var(--brand-orange); }
+.buy-fields-grid,.buy-methods { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-3); }
+.buy-field-wide { grid-column:1/-1; }
+.buy-methods label { display:flex; align-items:center; gap:.5rem; min-block-size:56px; background:var(--canvas); border:1px solid var(--control-line); padding:.55rem; border-radius:var(--radius); }
+.buy-methods label:has(input:checked) { outline:2px solid var(--focus); outline-offset:-1px; }
+.buy-methods small { display:block; color:var(--subtle); font-weight:400; }
+#buy-transfer,#buy-receipt-fields { display:grid; gap:.5rem; padding:.75rem; background:var(--canvas); border:1px solid var(--line); border-radius:var(--radius); }
+.buy-proof { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem; overflow-wrap:anywhere; }
+.buy-proof img { inline-size:5rem; block-size:4rem; object-fit:contain; }
+.buy-review-lines,.buy-timeline { display:grid; gap:.5rem; padding:0; margin:0; list-style:none; }
+.buy-review-lines > li,.buy-timeline li { display:flex; justify-content:space-between; gap:.75rem; border-block-end:1px solid var(--line); padding-block:.4rem; }
+.buy-bundle-contents { margin-block:.35rem; padding-inline-start:1.2rem; list-style:disc; overflow-wrap:anywhere; }
+.buy-review-lines li span { overflow-wrap:anywhere; }
+.buy-review-lines li bdi { white-space:nowrap; }
+.buy-order-id { justify-content:space-between; }
+.buy-order-id strong { display:block; font-size:var(--price-type); }
+.buy-result { margin-block:var(--space-4); }
+.buy-next-links { display:flex; flex-wrap:wrap; }
+.buy-track-form { max-inline-size:42rem; }
+.buy-empty { justify-items:start; }
+.storefront:has([data-commerce-view]:not([hidden])) .floating-whatsapp { display:none; }
+@media(min-width:48rem) {
+  .buy-layout,.buy-result { grid-template-columns:minmax(0,1fr) minmax(16rem,35%); }
+  .buy-track-form { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .buy-track-form :is(button,p) { grid-column:1/-1; }
+}
+@media(max-width:37rem) {
+  .buy-cart-item { grid-template-columns:4.5rem minmax(0,1fr); }
+  .buy-line-price { grid-column:2; }
+  .buy-fields-grid,.buy-methods { grid-template-columns:minmax(0,1fr); }
+}
