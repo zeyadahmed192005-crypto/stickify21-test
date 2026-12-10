@@ -8,5 +8,5 @@
       "onAutoForward": "notify"
     }
   },
-  "postStartCommand": ["bash", ".devcontainer/start-admin.sh"]
+  "postStartCommand": ["bash", "-ec", "setsid --fork python3 scripts/server.py 3000 --codespaces-admin </dev/null >/tmp/stickify21-admin.log 2>&1; for attempt in {1..50}; do if curl -fsS -o /dev/null http://127.0.0.1:3000/ 2>/dev/null; then exit 0; fi; sleep 0.2; done; cat /tmp/stickify21-admin.log >&2; exit 1"]
 }
