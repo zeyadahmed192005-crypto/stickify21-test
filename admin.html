@@ -20,7 +20,10 @@
 
   <!-- Diagnostics for direct file:// launch -->
   <script>
-    if (window.location.protocol === 'file:') {
+    if (window.location.origin === 'https://zeyadahmed192005-crypto.github.io'
+      && window.location.pathname === '/stickify21-test/admin.html') {
+      window.location.replace('https://stickify21-admin.stickify21.workers.dev/');
+    } else if (window.location.protocol === 'file:') {
       document.addEventListener('DOMContentLoaded', function() {
         var banner = document.createElement('div');
         banner.id = 'file-protocol-warning';
