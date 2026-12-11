@@ -81,212 +81,73 @@ export function calculateCustomPrintSummary(quantity = 10, sizeKey = '8cm', fini
   };
 }
 
-/**
- * Calculates raw, discounted price and savings for a custom pack.
- * @param {Array<object>} items - Array of products in the pack
- * @param {number} targetSize - 5 or 10
- * @returns {{ rawTotal: number, discountedTotal: number, savings: number, discountRate: number }}
- */
-export function calculatePackSummary(items, targetSize = 5) {
-  const safeTarget = targetSize === 10 ? 10 : 5;
-  const packConfig = CONFIG.PACK_CONFIG[safeTarget];
-  const discountRate = packConfig.discountRate;
-
-  const rawTotal = (items || []).reduce((sum, item) => {
-    const p = item.price || 35;
-    return sum + p;
-  }, 0);
-
-  const discountedTotal = Math.round(rawTotal * (1 - discountRate));
-  const savings = Math.max(0, rawTotal - discountedTotal);
-
-  return {
-    rawTotal,
-    discountedTotal,
-    savings,
-    discountRate
-  };
+export function moneyToMinor(value) {
+  if ((typeof value !== 'number' && typeof value !== 'string') || String(value).trim() === '') return null;
+  const minor = Math.round(Number(value) * 100);
+  return Number.isSafeInteger(minor) && Number(value) >= 0 ? minor : null;
 }
 
-/**
- * Groups loose standard stickers into automatic packs (5-pack -20%, 10-pack -30%).
- * Bookmarks, explicit packs, and custom print items are excluded from auto-pack grouping.
- * @param {Array<object>} items - Raw cart items
- * @param {string} [strategy] - 'added_order' | 'highest_price' | 'lowest_price'
- * @returns {{ groupedLines: Array<object>, nudge: object|null, packSavings: number, rawSubtotal: number, looseStickerCount: number }}
- */
-export function groupCartItemsIntoPacks(items = [], strategy = null) {
-  const chosenStrategy = strategy || CONFIG.AUTO_PACK_STRATEGY || 'added_order';
+export function calculatePackSummary(items, targetSize = 5) {
+  const {discountRate}=CONFIG.PACK_CONFIG[targetSize===10?10:5];
+  const prices=items.map(item=>moneyToMinor(item.price));
+  if (prices.some(price=>price===null)) return null;
+  const base=prices.reduce((sum,price)=>sum+price,0);
+  const total=Math.round(base*(100-Math.round(discountRate*100))/100);
+  return {rawTotal:base/100,discountedTotal:total/100,savings:(base-total)/100,discountRate};
+}
 
-  const nonStickerLines = [];
-  const looseUnits = [];
-
-  // 1. Separate loose standard stickers from bookmarks, packs, and custom prints
-  items.forEach((item, originalIndex) => {
-    const isBookmark = item.type === 'bookmark' || item.category === 'bookmarks' || (item.sku && String(item.sku).startsWith('BM-'));
-    const isPack = item.type === 'pack';
-    const isCustom = item.type === 'custom_print';
-
-    if (isBookmark || isPack || isCustom || item.preview) {
-      nonStickerLines.push({
-        ...item,
-        originalIndex
-      });
-    } else {
-      // Expand item quantity into individual sticker units
-      const qty = Math.max(1, parseInt(item.quantity, 10) || 1);
-      for (let q = 0; q < qty; q++) {
-        looseUnits.push({
-          id: item.id || generateCartLineKey(item),
-          productId: item.productId || item.id,
-          sku: item.sku,
-          name: item.name,
-          nameAr: item.nameAr,
-          category: item.category,
-          type: 'sticker',
-          size: item.size || '8 سم (Medium)',
-          sizeKey: item.sizeKey || 'medium',
-          finish: item.finish || 'matte',
-          price: Math.max(0, parseInt(item.price, 10) || 35),
-          image: item.image,
-          svg: item.svg,
-          originalIndex
-        });
-      }
-    }
-  });
-
-  // 2. Sort loose units if strategy requested
-  const sortedUnits = [...looseUnits];
-  if (chosenStrategy === 'lowest_price') {
-    sortedUnits.sort((a, b) => a.price - b.price);
-  } else if (chosenStrategy === 'highest_price') {
-    sortedUnits.sort((a, b) => b.price - a.price);
+export function groupCartItemsIntoPacks(items = [], strategy = CONFIG.AUTO_PACK_STRATEGY) {
+  const units=[];
+  const other=[];
+  const lines=items.map((item,originalIndex)=>({...item,originalIndex}));
+  if (lines.some(item=>moneyToMinor(item.price)===null)) {
+    return {groupedLines:lines,nudge:null,packSavings:0,looseStickerCount:0,missingPrice:true};
   }
-  // 'added_order' preserves addition sequence
-
-  const pool = [...sortedUnits];
-  const autoPackLines = [];
-  let packSavings = 0;
-
-  // 3. Extract 10-packs first (30% discount)
-  while (pool.length >= 10) {
-    const packUnits = pool.splice(0, 10);
-    const rawTotal = packUnits.reduce((sum, u) => sum + u.price, 0);
-    const discountedTotal = Math.round(rawTotal * (1 - (CONFIG.PACK_CONFIG[10]?.discountRate || 0.30)));
-    const savings = Math.max(0, rawTotal - discountedTotal);
-    packSavings += savings;
-
-    autoPackLines.push({
-      id: `auto-pack-10-${autoPackLines.length + 1}`,
-      type: 'pack',
-      autoPack: true,
-      size: 10,
-      packSize: 10,
-      discountRate: CONFIG.PACK_CONFIG[10]?.discountRate || 0.30,
-      nameAr: 'باقة توفير (10 استيكرات)',
-      name: '10 Sticker Pack (-30%)',
-      price: discountedTotal,
-      packPrice: discountedTotal,
-      rawTotal,
-      savings,
-      quantity: 1,
-      items: packUnits
+  for (const item of lines) {
+    const standard=(!item.type || item.type==='sticker') && item.category!=='bookmarks'
+      && !/^(?:BM|BOK)-/i.test(item.sku??'') && !item.preview && !item.previewPlaced;
+    if (!standard || !Number.isInteger(item.quantity) || item.quantity<1 || item.quantity>99) {
+      other.push(item);
+      continue;
+    }
+    for (let index=0;index<item.quantity;index++) units.push({...item,quantity:1});
+  }
+  if (strategy==='lowest_price' || strategy==='highest_price') {
+    const direction=strategy==='lowest_price'?1:-1;
+    units.sort((a,b)=>direction*(moneyToMinor(a.price)-moneyToMinor(b.price)));
+  }
+  const looseStickerCount=units.length;
+  const tens=Math.floor(looseStickerCount/10);
+  const remainder=looseStickerCount%10;
+  const hasFive=remainder>=5;
+  const packs=[];
+  let savingsMinor=0;
+  function pack(size) {
+    const contents=units.splice(0,size);
+    const totals=calculatePackSummary(contents,size);
+    savingsMinor+=moneyToMinor(totals.savings);
+    packs.push({
+      id:'auto-pack-'+packs.length,type:'pack',autoPack:true,packSize:size,size,quantity:1,
+      price:totals.discountedTotal,packPrice:totals.discountedTotal,rawTotal:totals.rawTotal,
+      savings:totals.savings,discountRate:totals.discountRate,items:contents,
     });
   }
-
-  // 4. Extract 5-pack if >= 5 remain (20% discount)
-  if (pool.length >= 5) {
-    const packUnits = pool.splice(0, 5);
-    const rawTotal = packUnits.reduce((sum, u) => sum + u.price, 0);
-    const discountedTotal = Math.round(rawTotal * (1 - (CONFIG.PACK_CONFIG[5]?.discountRate || 0.20)));
-    const savings = Math.max(0, rawTotal - discountedTotal);
-    packSavings += savings;
-
-    autoPackLines.push({
-      id: `auto-pack-5-${autoPackLines.length + 1}`,
-      type: 'pack',
-      autoPack: true,
-      size: 5,
-      packSize: 5,
-      discountRate: CONFIG.PACK_CONFIG[5]?.discountRate || 0.20,
-      nameAr: 'باقة توفير (5 استيكرات)',
-      name: '5 Sticker Pack (-20%)',
-      price: discountedTotal,
-      packPrice: discountedTotal,
-      rawTotal,
-      savings,
-      quantity: 1,
-      items: packUnits
-    });
+  for (let index=0;index<tens;index++) pack(10);
+  if (hasFive) pack(5);
+  const leftovers=new Map();
+  for (const unit of units) {
+    const existing=leftovers.get(unit.originalIndex);
+    if (existing) existing.quantity++;
+    else leftovers.set(unit.originalIndex,unit);
   }
-
-  // 5. Remaining loose units in pool are singles. Re-aggregate identical singles in O(n) via Map.
-  const singleMap = new Map();
-  pool.forEach(unit => {
-    const key = `${unit.sku}_${unit.sizeKey}_${unit.finish}`;
-    const existing = singleMap.get(key);
-    if (existing) {
-      existing.quantity += 1;
-    } else {
-      singleMap.set(key, {
-        ...unit,
-        quantity: 1
-      });
-    }
-  });
-  const singleLines = Array.from(singleMap.values());
-
-  // Calculate dynamic nudge message (R10)
-  const totalLooseStickers = looseUnits.length;
-  let nudge = null;
-  if (totalLooseStickers > 0) {
-    if (totalLooseStickers < 5) {
-      const needed = 5 - totalLooseStickers;
-      nudge = {
-        neededCount: needed,
-        targetDiscount: 20,
-        message: `أضف ${needed} استيكر لتحصل على خصم باقة الـ 5 (20%)`,
-        messageEn: `Add ${needed} more sticker${needed > 1 ? 's' : ''} to unlock the 5-Pack discount (20% off)`
-      };
-    } else if (totalLooseStickers < 10) {
-      const needed = 10 - totalLooseStickers;
-      nudge = {
-        neededCount: needed,
-        targetDiscount: 30,
-        message: `أضف ${needed} استيكر لترقية الخصم إلى باقة الـ 10 (30%)`,
-        messageEn: `Add ${needed} more sticker${needed > 1 ? 's' : ''} to upgrade to the 10-Pack discount (30% off)`
-      };
-    } else {
-      const rem = totalLooseStickers % 10;
-      if (rem > 0 && rem < 5) {
-        const needed = 5 - rem;
-        nudge = {
-          neededCount: needed,
-          targetDiscount: 20,
-          message: `أضف ${needed} استيكر إضافي لتحصل على باقة 5 إضافية بخصم 20%`,
-          messageEn: `Add ${needed} more sticker${needed > 1 ? 's' : ''} to unlock an extra 5-Pack (20% off)`
-        };
-      } else if (rem >= 5) {
-        const needed = 10 - rem;
-        nudge = {
-          neededCount: needed,
-          targetDiscount: 30,
-          message: `أضف ${needed} استيكر إضافي لترقية الباقة الإضافية إلى باقة 10 بخصم 30%`,
-          messageEn: `Add ${needed} more sticker${needed > 1 ? 's' : ''} to upgrade the extra pack to 10-Pack (30% off)`
-        };
-      }
-    }
-  }
-
-  const groupedLines = [...autoPackLines, ...singleLines, ...nonStickerLines];
-
-  return {
-    groupedLines,
-    nudge,
-    packSavings,
-    looseStickerCount: totalLooseStickers
-  };
+  const target=remainder>0?(hasFive?10:5):10;
+  const progress=remainder||10;
+  const nudge=looseStickerCount?{
+    neededCount:target-progress,target,progress,
+    completeKey:tens?(hasFive?'buyAutoMixedApplied':'buyAutoTenApplied'):hasFive?'buyAutoFiveApplied':null,
+    nextKey:remainder?(hasFive?(tens?'buyAutoExtraUpgrade':'buyAutoUpgrade'):(tens?'buyAutoExtraFive':'buyAutoUnlock')):null,
+  }:null;
+  return {groupedLines:[...packs,...leftovers.values(),...other],nudge,packSavings:savingsMinor/100,looseStickerCount};
 }
 
 /**
@@ -300,9 +161,9 @@ export function groupCartItemsIntoPacks(items = [], strategy = null) {
  * @returns {object} Cart calculation breakdown
  */
 export function calculateCart({ items = [], coupon = null, governorate = null, strategy = null }) {
-  const { groupedLines, nudge, packSavings, looseStickerCount } = groupCartItemsIntoPacks(items, strategy);
+  const { groupedLines, nudge, packSavings, looseStickerCount, missingPrice } = groupCartItemsIntoPacks(items, strategy ?? CONFIG.AUTO_PACK_STRATEGY);
 
-  const lineAmounts = groupedLines.map(item=>Math.max(0,Math.round((Number(item.price) || 0) * 100))
+  const lineAmounts = groupedLines.map(item=>(moneyToMinor(item.price) ?? 0)
     * Math.max(1,parseInt(item.quantity,10) || 1));
   const subtotalMinor = lineAmounts.reduce((sum,value)=>sum+value,0);
   const eligibleMinor = groupedLines.reduce((sum,item,index)=>couponAllowsItem(coupon,item) ? sum+lineAmounts[index] : sum,0);
@@ -346,8 +207,8 @@ export function calculateCart({ items = [], coupon = null, governorate = null, s
     }
   } catch (e) {}
 
-  const isFreeShipping = subtotal > 0 && postDiscountSubtotal >= threshold;
-  const freeShippingRemaining = isFreeShipping ? 0 : Math.max(0, threshold - postDiscountSubtotal);
+  const isFreeShipping = subtotal > 0 && Math.round(postDiscountSubtotal*100) > Math.round(threshold*100);
+  const freeShippingRemaining = isFreeShipping ? 0 : Math.max(0, (Math.round(threshold*100)+1-(subtotalMinor-discountMinor))/100);
   const freeShippingProgress = threshold > 0 ? Math.min(100, Math.round((postDiscountSubtotal / threshold) * 100)) : 100;
 
   // Shipping rate lookup
@@ -365,7 +226,7 @@ export function calculateCart({ items = [], coupon = null, governorate = null, s
   }
 
   const shipping = subtotal === 0 ? 0 : (isFreeShipping ? 0 : shippingRate);
-  const total = postDiscountSubtotal + shipping;
+  const total = missingPrice ? null : postDiscountSubtotal + shipping;
 
   return {
     subtotal,

@@ -1,16 +1,12 @@
+import { t } from '../i18n/index.js';
 ﻿import { CONFIG } from '../config/config.js';
 import { validateEgyptianPhone } from './validation.js';
-import { getProductPriceForSize } from './pricing.js';
+import { getProductPriceForSize, groupCartItemsIntoPacks, moneyToMinor as amount } from './pricing.js';
 import { checkProductStock } from './inventory.js';
 import { couponAllowsItem } from './coupons.js';
 import { intersectPayments, PRINT_PAYMENTS, quoteBundle, quotePrint } from './studios.js';
 import { finishesFor, hasCatalogPrice, isBookmark, sizesFor } from '../storefront/catalog.js';
 
-const amount = value => {
-  if ((typeof value !== 'number' && typeof value !== 'string') || String(value).trim() === '') return null;
-  const minor = Math.round(Number(value) * 100);
-  return Number.isSafeInteger(minor) && Number(value) >= 0 ? minor : null;
-};
 const normalizedCode = value => String(value ?? '').trim().toUpperCase();
 const listed = (values, value) => !Array.isArray(values) || !values.length || values.includes(value);
 const itemType = item => isBookmark(item) ? 'bookmark' : item.type || 'sticker';
@@ -38,8 +34,13 @@ export function couponAvailability(coupon, orders = [], now = new Date()) {
 }
 
 export function checkoutQuote({items,code='',coupons=[],orders=[],settings={},destination='',now=new Date()}) {
-  const lines=items.map(item=>({item, subtotal:(amount(item.price) ?? 0)*(Number.isInteger(item.quantity) && item.quantity>0?item.quantity:0), discount:0}));
-  const subtotal=lines.reduce((sum,line)=>sum+line.subtotal,0);
+  const {groupedLines,nudge,packSavings,missingPrice}=groupCartItemsIntoPacks(items);
+  const lines=groupedLines.map(item=>{
+    const unitPrice=amount(item.price);
+    const quantity=Number.isInteger(item.quantity) && item.quantity>0?item.quantity:0;
+    return {item,subtotal:unitPrice===null?null:unitPrice*quantity,discount:0};
+  });
+  const subtotal=missingPrice?null:lines.reduce((sum,line)=>sum+line.subtotal,0);
   const couponCode=normalizedCode(code);
   const coupon=couponCode ? coupons.find(value=>normalizedCode(value.code)===couponCode) : null;
   let couponReason=null;
@@ -70,12 +71,12 @@ export function checkoutQuote({items,code='',coupons=[],orders=[],settings={},de
   const rate=governorate ? amount(rule && Object.hasOwn(rule,'rate') ? rule.rate : settings.shippingRates?.[governorate.nameAr]) : null;
   const shippingReason=!governorate?'buyShippingPending':rule?.available===false?'buyDeliveryUnavailable':rate===null?'buyShippingMissing':null;
   const freeShippingAllowed=rule?.freeShipping!==false;
-  const freeShipping=shippingReason===null && freeShippingAllowed && qualifying>threshold;
+  const freeShipping=!missingPrice && shippingReason===null && freeShippingAllowed && qualifying>threshold;
   const shipping=shippingReason===null?(freeShipping?0:rate):null;
   return {
-    lines,subtotal,discount,couponCode:couponReason?null:couponCode||null,couponReason,qualifying,threshold,
+    lines,nudge,packSavings:amount(packSavings),missingPrice,subtotal,discount,couponCode:couponReason?null:couponCode||null,couponReason,qualifying,threshold,
     remaining:Math.max(0,threshold+1-qualifying),freeShipping,freeShippingAllowed,shipping,shippingReason,
-    total:shipping===null?null:subtotal-discount+shipping,
+    total:shipping===null||missingPrice?null:subtotal-discount+shipping,
   };
 }
 
@@ -165,11 +166,12 @@ export function safeTrackingView(order) {
   const paymentStatus=paid?'paid':rejected?'rejected':method==='cod'?'uncollected'
     : ['under_review','proof_received'].includes(status) || order.paymentDetails?.proofAttached?'under_review'
     : status==='pending'?'pending':'awaiting_proof';
+  const refunded=order.status==='cancelled' && paid && Boolean(order.refund);
   const source=Array.isArray(order.lines)&&order.lines.length ? order.lines : order.items ?? [];
   const summary=source.map(line=>({
     name:line.nameEn||line.name, nameAr:line.nameAr||line.name, sku:line.sku,quantity:line.quantity??1,
     total:line.total??line.packPrice??(Number(line.unitPrice??line.price)||0)*(line.quantity??1),
-    type:line.type,sizeKey:line.sizeKey,finish:line.finish,
+    type:line.type,sizeKey:line.sizeKey,finish:line.finish,size:line.size,discountRate:line.discountRate,
     ...(line.type==='pack' && Array.isArray(line.items)?{items:line.items.map(part=>({
       name:part.nameEn||part.name,nameAr:part.nameAr,sku:part.sku,sizeKey:part.sizeKey,finish:part.finish,
     }))}:{}),
@@ -179,23 +181,28 @@ export function safeTrackingView(order) {
     }}:{}),
   }));
   return {
-    id:order.id,date:order.date,status:statusNames[order.status]||'pending',paymentMethod:method,paymentStatus,
-    courier:order.courier,trackingNumber:order.trackingNumber,total:order.total,summary,
+    id:order.id,date:order.date,status:statusNames[order.status]||'pending',paymentMethod:method,
+    paymentStatus:refunded?'refunded':paymentStatus,
+    ...(order.status==='cancelled'?{}:{courier:order.courier,trackingNumber:order.trackingNumber}),
+    total:order.total,summary,
     subtotal:order.subtotal,discount:order.discount,shipping:order.shippingCost,
     timeline:(order.statusHistory??[]).map(entry=>({status:statusNames[entry.status]||'pending',timestamp:entry.timestamp})),
   };
 }
 
 function productSnapshot(item) {
+  const nameEn=item.autoPack?t('studioPackName',{target:item.packSize},'en'):item.nameEn || item.name;
+  const nameAr=item.autoPack?t('studioPackName',{target:item.packSize},'ar'):item.nameAr;
   return {
-    productId:item.productId || item.id,name:item.nameEn || item.name || item.nameAr,
-    nameEn:item.nameEn || item.name,nameAr:item.nameAr,sku:item.sku,sizeKey:item.sizeKey,finish:item.finish,
+    productId:item.productId || item.id,name:nameEn || nameAr,
+    nameEn,nameAr,sku:item.sku,sizeKey:item.sizeKey,finish:item.finish,
     image:item.image,quantity:item.quantity,unitPrice:item.price,category:item.category,
     ...(item.preview?{preview:{...item.preview}}:{}),
   };
 }
 
-export function orderSnapshot({id,key,customer,items,quote,payment,now=new Date().toISOString()}) {
+export function orderSnapshot({id,key,customer,quote,payment,now=new Date().toISOString()}) {
+  if (quote.total===null) throw new Error('Cannot save an order without a complete price.');
   const method=payment.id;
   const status=method==='cod'?'uncollected':payment.receiptId?'under_review':'awaiting_proof';
   return {
@@ -209,12 +216,14 @@ export function orderSnapshot({id,key,customer,items,quote,payment,now=new Date(
       const item=line.item;
       const totals={subtotal:line.subtotal/100,discount:line.discount/100,total:(line.subtotal-line.discount)/100};
       if (item.type==='pack') return {...productSnapshot(item),...totals,type:'pack',
-        size:item.packSize||item.size,discountRate:item.discountRate,packPrice:totals.total,items:item.items.map(productSnapshot)};
+        size:item.packSize||item.size,discountRate:item.discountRate,packPrice:totals.total,rawTotal:item.rawTotal,
+        savings:item.savings,autoPack:item.autoPack,items:item.items.map(productSnapshot)};
       if (item.type==='custom_print') return {...productSnapshot(item),...totals,type:'custom_print',custom:{...item.custom}};
       return {...productSnapshot(item),...totals,type:item.type==='bookmark'?'bookmark':'single'};
     }),
-    items:items.map(item=>({...productSnapshot(item),id:item.id,type:item.type,price:item.price,
-      ...(item.items?{items:item.items.map(productSnapshot),packSize:item.packSize}:{}),
+    items:quote.lines.map(({item})=>({...productSnapshot(item),id:item.id,type:item.type,price:item.price,
+      ...(item.items?{items:item.items.map(productSnapshot),packSize:item.packSize,discountRate:item.discountRate,
+        rawTotal:item.rawTotal,savings:item.savings,autoPack:item.autoPack}:{}),
       ...(item.custom?{custom:{...item.custom}}:{})})),
   };
 }

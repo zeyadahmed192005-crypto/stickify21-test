@@ -25,7 +25,7 @@ async function delivery(page) {
 }
 
 test('cart persists and free shipping starts one piastre above the threshold',async({page})=>{
-  await seed(page,{quantity:8});
+  await seed(page,{quantity:8,preview:{surface:'laptop',x:.5,y:.5}});
   await page.goto('/#/cart');
   await page.locator('#cart-destination').selectOption('cairo');
   await expect(page.locator('.buy-summary')).toContainText('EGP 0.01');
@@ -129,7 +129,7 @@ test('configured electronic transfer needs a valid receipt and remains under man
 });
 
 test('owner delivery rates and free shipping exclusions drive the cart',async({page})=>{
-  await seed(page,{quantity:9});
+  await seed(page,{quantity:12});
   await page.goto('/admin.html');
   await page.locator('#admin-pin-input').fill('2121');
   await page.locator('#admin-login-btn').click();

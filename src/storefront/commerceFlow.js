@@ -5,8 +5,9 @@ import { generateOrderId, generateIdempotencyKey } from '../utils/ids.js';
 import { validateFile, UPLOAD_POLICIES } from '../utils/fileValidation.js';
 import { validateEgyptianPhone } from '../domain/validation.js';
 import { cartWarnings, checkoutQuote, matchGuestOrder, orderSnapshot, paymentOptions, safeTrackingView, validateGuest } from '../domain/commerce.js';
+import { formatOrderWhatsAppMessage } from '../domain/orders.js';
 import { publicCatalogProducts } from '../domain/pricing.js';
-import { buyHeading, cartLine, deliveryOptions, paymentRadioId, publicOrder, summary } from './commerceUi.js';
+import { autoPackLine, bundleNotice, buyHeading, cartLine, deliveryOptions, paymentRadioId, publicOrder, summary } from './commerceUi.js';
 import { moneyMinor, paymentLabel } from './studioUi.js';
 import { supportNumber } from './publicContent.js';
 
@@ -48,6 +49,7 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
   let checkingReceipt=false;
   let submitting=false;
   let shownOrder;
+  let shownSnapshot;
   let confirmed;
   let notice='';
   let couponNotice='';
@@ -71,10 +73,25 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
     const items=getCart();
     const q=quote();
     const issues=warnings();
+    const expanded=new Set([...roots.cart.querySelectorAll('[data-auto-pack-id][open]')].map(node=>node.dataset.autoPackId));
+    const controlled=new Set(q.lines.filter(({item})=>!item.autoPack).map(({item})=>item.originalIndex));
+    const lines=q.lines.map(({item})=>{
+      if (!item.autoPack) {
+        const index=item.originalIndex;
+        return cartLine(item,index,issues[index],items[index].quantity);
+      }
+      const editors=[];
+      for (const {originalIndex:index} of item.items) {
+        if (controlled.has(index)) continue;
+        controlled.add(index);
+        editors.push(cartLine(items[index],index,issues[index]));
+      }
+      return autoPackLine(item,editors.join(''));
+    }).join('');
     roots.cart.innerHTML=buyHeading('buyCart','buyCartIntro','<a class="foundation-button" href="#/catalog">'+t('buyBrowse')+'</a>')
       + (!items.length?`<div class="studio-panel buy-empty"><h2>${t('buyEmpty')}</h2><p>${t('buyEmptyHelp')}</p><a class="foundation-button primary" href="#/catalog">${t('buyBrowse')}</a></div>`:`
       <div class="studio-layout buy-layout">
-        <div class="buy-cart-list">${items.map((item,index)=>cartLine(item,index,issues[index])).join('')}</div>
+        <div class="buy-cart-list">${bundleNotice(q)}${lines}</div>
         <aside class="studio-summary buy-summary">
           <label for="cart-destination">${t('buyGovernorate')}
             <select id="cart-destination">${deliveryOptions(destination,settings)}</select>
@@ -93,6 +110,7 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
           <a class="foundation-button primary" href="#/checkout">${t('buyCheckout')}</a>
         </aside>
       </div>`);
+    roots.cart.querySelectorAll('[data-auto-pack-id]').forEach(node=>{node.open=expanded.has(node.dataset.autoPackId);});
   }
 
   function renderCheckout() {
@@ -171,18 +189,20 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
     const reason=!getCart().length?'buyEmpty':warnings().some(Boolean)?'buyCartChanged':notice;
     section.querySelector('#buy-checkout-notice').textContent=reason?t(reason):'';
     const button=section.querySelector('#checkout-submit-btn');
-    button.disabled=submitting||checkingReceipt||!getCart().length||warnings().some(Boolean)||!account;
+    button.disabled=submitting||checkingReceipt||!getCart().length||q.missingPrice||warnings().some(Boolean)||!account;
     button.textContent=submitting?t('buySaving'):t('buySubmit');
   }
 
   function renderConfirmation() {
     const pointer=confirmed || getSession(confirmationKey);
     const order=pointer && orders.find(entry=>entry.demoCheckout && entry.id===pointer.id && entry.idempotencyKey===pointer.key);
+    shownSnapshot=order;
     shownOrder=order?safeTrackingView(order):null;
     roots.confirmation.innerHTML=shownOrder ? buyHeading('buyConfirmation','buyOrderIntro')
       + '<div class="studio-layout buy-result">'+publicOrder(shownOrder,{confirmation:true})+'</div>'
       + `<div class="buy-next-links"><a class="foundation-button primary" href="#/track/${encodeURIComponent(shownOrder.id)}">${t('buyTrackButton')}</a>
-        <a class="foundation-button" href="#/catalog">${t('buyBrowse')}</a></div>`
+        <a class="foundation-button" href="#/catalog">${t('buyBrowse')}</a>
+        ${order?'<button type="button" class="foundation-button" data-buy-copy-whatsapp>'+t('buyCopyWhatsApp')+'</button>':''}</div>`
       : buyHeading('buyConfirmationTitle','buyConfirmationUnavailable','<a class="foundation-button" href="#/track">'+t('buyTrackButton')+'</a>');
   }
 
@@ -286,7 +306,7 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
     if (!selected) errors.payment='studioPaymentInvalid';
     else if (method!=='cod' && !receipt) errors.receipt='buyReceiptRequired';
     setErrors(errors);
-    if (Object.keys(errors).length || before.couponReason || warnings().some(Boolean) || !getCart().length) {
+    if (Object.keys(errors).length || before.couponReason || before.missingPrice || warnings().some(Boolean) || !getCart().length) {
       notice='buyCheckFields';
       refreshCheckout();
       return;
@@ -327,7 +347,7 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
         if (cartIdentity(latestCart)!==identity) throw Error('buyCartChanged');
         const finalQuote=checkoutQuote({items,code:submittedCode,coupons,orders:currentOrders,settings,destination:submittedDestination});
         if (finalQuote.couponReason || finalQuote.shippingReason || finalQuote.total!==before.total) throw Error('buyReviewChanged');
-        return orderSnapshot({id:generateOrderId(currentOrders.map(entry=>entry.id)),key,customer:guest.customer,items,
+        return orderSnapshot({id:generateOrderId(currentOrders.map(entry=>entry.id)),key,customer:guest.customer,
           quote:finalQuote,payment:{id:submittedMethod,
             receiptId:submittedMethod==='cod'?null:submittedReceipt?.id,
             reference:submittedMethod==='cod'?'':submittedReference}});
@@ -387,7 +407,12 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
     if (Number.isInteger(delta) && Math.abs(delta)===1) next=items.map((line,i)=>i===index?{...line,quantity:Math.max(1,Math.min(99,line.quantity+delta))}:line);
     if (next && replaceCart(next)) {
       renderCart();
-      if (delta) roots.cart.querySelector('[data-buy-index="'+index+'"] [data-buy-qty="'+delta+'"]')?.focus();
+      if (delta) {
+        const control=roots.cart.querySelector('[data-buy-index="'+index+'"] [data-buy-qty="'+delta+'"]');
+        const pack=control?.closest('details');
+        if (pack) pack.open=true;
+        control?.focus();
+      }
     }
   });
   roots.checkout.addEventListener('input',event=>{
@@ -415,9 +440,13 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
   });
   roots.checkout.addEventListener('submit',event=>{event.preventDefault();submitCheckout();});
   roots.confirmation.addEventListener('click',async event=>{
-    if (!event.target.closest('[data-buy-copy]') || !shownOrder) return;
+    const whatsapp=event.target.closest('[data-buy-copy-whatsapp]');
+    if ((!whatsapp && !event.target.closest('[data-buy-copy]')) || !shownOrder) return;
     const message=roots.confirmation.querySelector('#buy-copy-feedback');
-    try {await navigator.clipboard.writeText(shownOrder.id);message.textContent=t('buyCopied');}
+    try {
+      await navigator.clipboard.writeText(whatsapp?formatOrderWhatsAppMessage(shownSnapshot):shownOrder.id);
+      message.textContent=t(whatsapp?'buyWhatsAppCopied':'buyCopied');
+    }
     catch {message.textContent=t('buyCopyManual');}
   });
   roots.track.addEventListener('submit',async event=>{

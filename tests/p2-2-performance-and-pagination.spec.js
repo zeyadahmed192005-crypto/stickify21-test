@@ -23,7 +23,8 @@ test.describe('P2-2: Performance (100-Line Cart <300ms) & Admin 500-Order Pagina
     console.log('100 cart lines:',stats.ms.toFixed(1)+' ms');
     expect(stats.ms).toBeLessThan(300);
     expect(stats.rows).toBe(100);
-    await expect(page.locator('.buy-summary')).toContainText(/3,500/);
+    await expect(page.locator('.buy-auto-pack')).toHaveCount(10);
+    await expect(page.locator('.buy-summary .buy-totals dd').first()).toHaveText('EGP 2,450');
   });
 
   test('Admin with 500 orders paginates to 25/page, renders in < 500ms, and searches across all 500 orders', async ({ page }) => {
