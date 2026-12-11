@@ -1,3 +1,5 @@
+import { browserStorage } from '../core/browserStorage.js';
+import { goToRoute } from './routing.js';
 ﻿import { storage } from '../data/storage.js';
 import { isLiveStore, submitLiveOrder, trackLiveOrder } from '../data/liveStore.js';
 import { getLanguage, t } from '../i18n/index.js';
@@ -12,15 +14,19 @@ import { autoPackLine, bundleNotice, buyHeading, cartLine, deliveryOptions, paym
 import { moneyMinor, paymentLabel } from './studioUi.js';
 import { supportNumber } from './publicContent.js';
 
+const localStore = browserStorage('localStorage').storage;
+
+const sessionStore = browserStorage('sessionStorage').storage;
+
 const text=escapeHtml;
 const confirmationKey='stickify21_demo_confirmation';
 const attemptKey='stickify21_demo_checkout_attempt';
 const preferenceKey='stickify21_checkout_preferences';
 const getSession=key=>{
-  try {return JSON.parse(sessionStorage.getItem(key));} catch {return null;}
+  try {return JSON.parse(sessionStore.getItem(key));} catch {return null;}
 };
 const setSession=(key,value)=>{
-  try {sessionStorage.setItem(key,JSON.stringify(value));} catch {}
+  try {sessionStore.setItem(key,JSON.stringify(value));} catch {}
 };
 const cartIdentity=items=>JSON.stringify(items);
 const field=(name,label,value,type='text',extras='')=>`<label for="buy-${name}">${t(label)}
@@ -273,7 +279,7 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
       if (replaceCart([])) setSession(attemptKey,null);
       code='';
       rememberQuote();
-      location.hash='#/confirmation';
+      goToRoute('#/confirmation');
       return;
     }
     render();
@@ -374,7 +380,7 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
       const order=live?await submitLiveOrder({key,customer:guest.customer,items,total:revised.total,payment:submittedMethod,
         couponCode:revised.couponCode,reference:submittedReference},submittedReceipt?.file):await storage.createCheckoutOrder(key,currentOrders=>{
         let latestCart;
-        try {latestCart=JSON.parse(localStorage.getItem('stickify21_cart') || '[]');} catch {throw Error('buyCartChanged');}
+        try {latestCart=JSON.parse(localStore.getItem('stickify21_cart') || '[]');} catch {throw Error('buyCartChanged');}
         if (cartIdentity(latestCart)!==identity) throw Error('buyCartChanged');
         const finalQuote=checkoutQuote({items,code:submittedCode,coupons,orders:currentOrders,settings,destination:submittedDestination});
         if (finalQuote.couponReason || finalQuote.shippingReason || finalQuote.total!==before.total) throw Error('buyReviewChanged');
@@ -387,7 +393,7 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
       setSession(confirmationKey,confirmed);
       orders=[order,...orders.filter(item=>item.id!==order.id)];
       let latest;
-      try {latest=JSON.parse(localStorage.getItem('stickify21_cart') || '[]');} catch {}
+      try {latest=JSON.parse(localStore.getItem('stickify21_cart') || '[]');} catch {}
       if (latest && cartIdentity(latest)===identity && replaceCart([])) setSession(attemptKey,null);
       draft={name:'',phone:'',city:'',address:'',landmark:'',notes:'',reference:''};
       clearReceipt();
@@ -395,7 +401,7 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
       rememberQuote();
       couponNotice='';
       notice='';
-      location.hash='#/confirmation';
+      goToRoute('#/confirmation');
     } catch(error) {
       const problems=['buyCartChanged','buyReviewChanged','buyCartPrintReview','buyReceiptRequired','buyLiveClosed','buyLiveRateLimited','studioPaymentInvalid'];
       notice=problems.includes(error.message)?error.message:'buySaveError';
@@ -438,7 +444,7 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
       if (replaceCart(next)) {
         if (code) couponNotice=quote().couponReason || 'buyCouponApplied';
         renderCart();
-        if (allPrices) roots.cart.querySelector('.buy-summary a[href="#/checkout"]')?.focus();
+        if (allPrices) roots.cart.querySelector('.buy-summary a[href="#/checkout"], .buy-summary a[data-store-route="#/checkout"]')?.focus();
       } else notify(t('buySaveError'),'error');
       return;
     }

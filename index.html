@@ -116,7 +116,7 @@
 
   <!-- Skip to Main Content Link for Keyboard / Screen Reader Accessibility -->
   <a href="#main-content" id="skip-store-navigation" data-i18n="skipToContent" class="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:right-3 rtl:focus:right-3 rtl:focus:left-auto ltr:focus:left-3 ltr:focus:right-auto focus:z-[100] focus:px-4 focus:py-2.5 focus:bg-[#FF5000] focus:text-white focus:rounded-xl focus:shadow-lg focus:font-bold focus:text-xs">
-    تخطي إلى المحتوى الرئيسي
+    Skip to main content
   </a>
 
   <aside class="store-announcement" aria-labelledby="store-bundle-announcement">
@@ -132,7 +132,7 @@
         <a href="#/catalog" data-i18n="navCatalog">Catalog</a>
         <a href="#/bundle" data-i18n="navBundleShort">Bundles</a>
         <a href="#/custom-print" data-i18n="navCustomPrint">Custom Print</a>
-        <a href="#/track" data-i18n="navOrdersShort">Orders</a>
+        <a href="#/track" data-i18n="navTrack">Track order</a>
         <a href="#/contact" data-i18n="editorialSupport">Support</a>
       </nav>
       <div class="header-actions">
@@ -160,7 +160,7 @@
         </button>
         <button id="cart-btn" onclick="toggleCartModal(true)" class="theme-control store-icon-count" aria-label="Shopping cart">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" aria-hidden="true"><path d="M5 7h14l1 14H4L5 7Zm4 2V6a3 3 0 0 1 6 0v3"/></svg>
-          <span id="cart-badge" class="hidden" aria-hidden="true">0</span>
+          <span id="cart-badge" aria-hidden="true">0</span>
         </button>
       </div>
     </div>
@@ -176,7 +176,7 @@
     <section class="editorial-hero">
       <div class="hero-lead">
         <h1 data-i18n="editorialHero">Stick it.<br>Make it yours.</h1>
-        <p data-i18n="editorialIntro">Waterproof vinyl stickers and cardstock bookmarks for the things you make your own.</p>
+        <p data-i18n="publicHeroKeyword">Waterproof vinyl stickers and bookmarks in Egypt</p>
         <div class="hero-actions">
           <a class="foundation-button primary" href="#/catalog" data-i18n="editorialShop">Shop all designs</a>
           <a class="hero-link" href="#categories-section" data-i18n="editorialCollections">Explore collections</a>
@@ -188,6 +188,8 @@
         <img class="hero-cut hero-math" src="assets/editorial/MEM-29.webp" width="200" height="200" alt="">
       </div>
     </section>
+
+    <div id="store-trust" class="store-trust"></div>
 
     <section id="categories-section" class="editorial-section">
       <div class="section-heading"><h2 id="collections-heading" data-i18n="editorialCollections">Explore collections</h2><a href="#/catalog" data-i18n="viewAllProducts">View all products</a></div>
@@ -201,11 +203,12 @@
       <section class="promo-bundles">
         <h2 data-i18n="editorialBundleTitle">Build a sticker bundle</h2>
         <p data-i18n="editorialBundleCopy">Mix your favorites. Take 20% off 5 stickers or 30% off 10.</p>
+        <p id="store-bundle-example"></p>
         <a href="#/bundle" class="foundation-button" data-i18n="navPackBuilder">Build a pack</a>
       </section>
       <section class="promo-custom">
-        <h2 data-i18n="editorialCustomTitle">Print your own design</h2>
-        <p data-i18n="editorialCustomCopy">Turn your artwork into stickers. Custom orders start at 10 pieces.</p>
+        <h2 data-i18n="publicB2BTitle">Custom printing for universities and businesses</h2>
+        <p data-i18n="publicB2BCopy">Print your designs for clubs, university societies and businesses. Minimum order 10 pieces.</p>
         <a href="#/custom-print" class="foundation-button" data-i18n="navCustomPrint">Custom Print</a>
       </section>
     </div>
@@ -213,6 +216,7 @@
       <div class="section-heading"><h2 data-i18n="editorialGallery">Customer gallery</h2><a href="#/gallery" data-i18n="publicViewGallery">View gallery</a></div>
       <div id="showcase-track" class="gallery-grid"></div>
     </section>
+    <section id="store-reviews" class="editorial-section" hidden></section>
   </div>
 
   <section id="catalog-products-area" class="store-wrap store-catalog" hidden>
@@ -310,7 +314,7 @@
         <div class="flex items-center gap-2">
           <h1 id="recently-viewed-heading" tabindex="-1" class="text-lg font-bold text-zinc-900" data-i18n="recentlyViewedTitle" hidden>Recently viewed</h1>
           <h2 class="text-lg font-bold text-zinc-900" data-i18n="recentlyViewedTitle">Recently viewed</h2>
-          <span class="text-[11px] text-zinc-500 font-medium hidden sm:inline" data-i18n="recentlyViewedSubtitle">المنتجات التي قمت بتصفحها مؤخراً</span>
+          <span class="text-[11px] text-zinc-500 font-medium hidden sm:inline" data-i18n="recentlyViewedSubtitle">Designs you recently opened.</span>
         </div>
         <button type="button" data-recent-clear onclick="clearRecentlyViewed()" class="foundation-button" data-i18n="clearRecentlyViewed">
           مسح السجل
@@ -328,8 +332,11 @@
     <a href="#/catalog" data-i18n="navCatalog">الكتالوج</a>
     <a href="#/bundle" data-i18n="navBundleShort">الباقات</a>
     <button type="button" data-mobile-favorites data-i18n="navWishlist">المفضلة</button>
-    <a href="#/track" data-i18n="navOrdersShort">الطلبات</a>
+    <a href="#/track" data-i18n="navTrack">Track order</a>
   </nav>
+
+  <div id="store-mobile-support"></div>
+  <p id="store-count-announcement" class="sr-only" role="status" aria-atomic="true"></p>
 
   <!-- Footer -->
   <footer class="store-footer">
@@ -369,7 +376,7 @@
         <div class="space-y-2">
           <h2 class="font-extrabold text-zinc-900 text-xs uppercase tracking-wider" data-i18n="footerOrdersSupport">الطلبات وخدمة العملاء</h2>
           <ul class="space-y-1.5 text-[11px]">
-            <li><a href="#/track" class="hover:text-[#FF5000] font-bold transition flex items-center gap-1"><span data-i18n="footerTrackOrder">تتبع حالة طلبك</span></a></li>
+            <li><a href="#/track" class="hover:text-[#FF5000] font-bold transition flex items-center gap-1"><span data-i18n="navTrack">Track order</span></a></li>
             <li><a href="#/custom-print" class="hover:text-[#FF5000] transition" data-i18n="footerCustomPrint">طلب طباعة مخصصة (Custom Print)</a></li>
             <li><a href="#/shipping" class="hover:text-[#FF5000] transition" data-i18n="footerShippingRates">أسعار الشحن للمحافظات</a></li>
             <li><a href="#/policies/returns" class="hover:text-[#FF5000] transition" data-i18n="publicReturnsLink">Returns and exchanges</a></li>
@@ -391,6 +398,7 @@
       <!-- Bottom Bar -->
       <div class="pt-6 border-t border-zinc-100 flex flex-col sm:flex-row items-center justify-between gap-4 text-[11px] text-zinc-500">
         <div>
+          <p id="store-business-location"></p>
           <span data-i18n="footerCopyright">جميع الحقوق محفوظة &copy; 2026 براند STICKIFY 21 مصر.</span>
         </div>
         <div class="font-mono text-[#FF5000] font-bold">

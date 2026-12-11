@@ -1,3 +1,4 @@
+import { browserStorage } from '../core/browserStorage.js';
 /**
  * STICKIFY 21 - Local Storage & IndexedDB Adapter
  */
@@ -8,6 +9,8 @@ import { validCatalogPricing } from '../domain/pricing.js';
 import { SEED_PRODUCTS, SEED_CATEGORIES, SEED_COUPONS, SEED_SHOWCASE } from './seed.js';
 import { DEFAULT_POLICIES } from './policies.js';
 import { stripEmoji } from '../utils/emoji.js';
+
+const localStore = browserStorage('localStorage').storage;
 
 const STORAGE_KEYS = {
   SCHEMA: 'stickify21_schema_version',
@@ -30,7 +33,7 @@ const recordKeys = {
 function readRecords() {
   const records = {};
   for (const [field,key] of Object.entries(recordKeys)) {
-    const raw=localStorage.getItem(key);
+    const raw=localStore.getItem(key);
     if (raw!==null) records[field]=field==='schemaVersion' ? raw.replace(/^"|"$/g,'') : JSON.parse(raw);
   }
   return records;
@@ -50,17 +53,17 @@ function validateSettings(settings) {
 
 function writeRecords(records) {
   const updates=Object.entries(recordKeys).filter(([field])=>Object.hasOwn(records,field))
-    .map(([field,key])=>({key,before:localStorage.getItem(key),after:JSON.stringify(records[field])}));
+    .map(([field,key])=>({key,before:localStore.getItem(key),after:JSON.stringify(records[field])}));
   const written=[];
   try {
     for (const entry of updates) {
-      localStorage.setItem(entry.key,entry.after);
+      localStore.setItem(entry.key,entry.after);
       written.push(entry);
     }
   } catch(error) {
     // Free the written slots first to avoid failing rollback on the same quota limit.
-    for (const {key} of written) localStorage.removeItem(key);
-    for (const {key,before} of written) if (before!==null) localStorage.setItem(key,before);
+    for (const {key} of written) localStore.removeItem(key);
+    for (const {key,before} of written) if (before!==null) localStore.setItem(key,before);
     throw error;
   }
 }
@@ -193,8 +196,8 @@ export async function compressImageToWebP(file, maxDimension = 1000, quality = 0
  * Safe JSON parser with corruption snapshotting
  */
 function safeLoad(key, fallback) {
-  if (typeof localStorage === 'undefined') return fallback;
-  const raw = localStorage.getItem(key);
+  if (typeof localStore === 'undefined') return fallback;
+  const raw = localStore.getItem(key);
   if (!raw) return fallback;
 
   try {
@@ -202,16 +205,16 @@ function safeLoad(key, fallback) {
   } catch (err) {
     console.error(`[STICKIFY 21 Storage] Corrupted JSON in "${key}":`, err);
     try {
-      localStorage.setItem(`${key}_corrupt_${Date.now()}`, raw);
+      localStore.setItem(`${key}_corrupt_${Date.now()}`, raw);
     } catch (saveErr) {}
     return fallback;
   }
 }
 
 function safeSave(key, value) {
-  if (typeof localStorage === 'undefined') return false;
+  if (typeof localStore === 'undefined') return false;
   try {
-    localStorage.setItem(key, JSON.stringify(value));
+    localStore.setItem(key, JSON.stringify(value));
     return true;
   } catch (err) {
     console.error(`[STICKIFY 21 Storage] Failed to save key "${key}":`, err);
@@ -221,7 +224,7 @@ function safeSave(key, value) {
 
 function editOrderStore(update) {
   const persist = () => {
-    const orders = JSON.parse(localStorage.getItem(STORAGE_KEYS.ORDERS) ?? '[]');
+    const orders = JSON.parse(localStore.getItem(STORAGE_KEYS.ORDERS) ?? '[]');
     if (!Array.isArray(orders)) throw new TypeError('Invalid local order store');
     return update(orders);
   };
@@ -245,7 +248,7 @@ export const LocalAdapter = {
       const migrated=migrateStorageBundle(candidate);
       prepareLegacySnapshot(migrated);
       const stamp=Date.now();
-      localStorage.setItem(`stickify21_migration_snapshot_${CURRENT_SCHEMA_VERSION}_${stamp}`,JSON.stringify(current));
+      localStore.setItem(`stickify21_migration_snapshot_${CURRENT_SCHEMA_VERSION}_${stamp}`,JSON.stringify(current));
       writeRecords(migrated);
       safeSave('stickify21_last_migration_report',migrated.migrationReport);
     });
@@ -344,7 +347,7 @@ export const LocalAdapter = {
       if (existing) return existing;
       const order = create(orders);
       if (!order || orders.some(saved=>saved.id===order.id)) throw new Error('Order identity conflict');
-      localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify([order,...orders]));
+      localStore.setItem(STORAGE_KEYS.ORDERS, JSON.stringify([order,...orders]));
       return order;
     });
   },
@@ -352,7 +355,7 @@ export const LocalAdapter = {
     if (preserveExisting) {
       return editOrderStore(orders => {
         if (orders.some(saved => saved.id === order.id)) return null;
-        localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify([order, ...orders]));
+        localStore.setItem(STORAGE_KEYS.ORDERS, JSON.stringify([order, ...orders]));
         return order;
       });
     }
@@ -375,7 +378,7 @@ export const LocalAdapter = {
       if (index < 0) throw new Error('Order record is unavailable.');
       const order = update(orders[index]);
       orders[index] = order;
-      localStorage.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
+      localStore.setItem(STORAGE_KEYS.ORDERS, JSON.stringify(orders));
       return order;
     });
   },
@@ -486,7 +489,7 @@ export const LocalAdapter = {
     };
   },
   async saveSettings(settings) {
-    localStorage.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
+    localStore.setItem(STORAGE_KEYS.SETTINGS, JSON.stringify(settings));
     return settings;
   },
 
@@ -495,7 +498,7 @@ export const LocalAdapter = {
     return safeLoad(STORAGE_KEYS.SHOWCASE, SEED_SHOWCASE);
   },
   async saveShowcase(items) {
-    localStorage.setItem(STORAGE_KEYS.SHOWCASE, JSON.stringify(items));
+    localStore.setItem(STORAGE_KEYS.SHOWCASE, JSON.stringify(items));
     return items;
   },
   async saveShowcaseItem(item) {
@@ -543,7 +546,7 @@ export const LocalAdapter = {
     prepareLegacySnapshot(updated);
     return withOrderStoreLock(async()=>{
       const snapshot=await this.exportData();
-      localStorage.setItem(`stickify21_pre_import_snapshot_${Date.now()}`,JSON.stringify(snapshot));
+      localStore.setItem(`stickify21_pre_import_snapshot_${Date.now()}`,JSON.stringify(snapshot));
       writeRecords(updated);
       return true;
     });
@@ -553,7 +556,7 @@ export const LocalAdapter = {
   async resetDemoData() {
     return withOrderStoreLock(async()=>{
       const snapshot=await this.exportData();
-      localStorage.setItem(`stickify21_pre_reset_snapshot_${Date.now()}`,JSON.stringify(snapshot));
+      localStore.setItem(`stickify21_pre_reset_snapshot_${Date.now()}`,JSON.stringify(snapshot));
       writeRecords(seedStore());
       return true;
     });
@@ -563,9 +566,9 @@ export const LocalAdapter = {
   async getStorageUsage() {
     let localBytes = 0;
     try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        const val = localStorage.getItem(key);
+      for (let i = 0; i < localStore.length; i++) {
+        const key = localStore.key(i);
+        const val = localStore.getItem(key);
         localBytes += (key.length + (val ? val.length : 0)) * 2; // UTF-16
       }
     } catch (e) {}

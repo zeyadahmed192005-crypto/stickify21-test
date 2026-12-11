@@ -15,27 +15,17 @@ test('local server serves app routes but keeps project files private', async ({ 
   expect(response.status()).toBe(403);
 });
 
-test('published admin links lead to private GitHub sign-in while localhost keeps its demo', async ({ page, request }) => {
-  const live='https://zeyadahmed192005-crypto.github.io';
-  const prefix='/stickify21-test/';
-  const privateAdmin='https://stickify21-admin.stickify21.workers.dev/';
-  await page.route(live+prefix+'**',async route=>{
-    const {pathname,search}=new URL(route.request().url());
-    const response=await request.get('/'+pathname.slice(prefix.length)+search);
-    await route.fulfill({response});
-  });
-  await page.route(privateAdmin,route=>route.fulfill({contentType:'text/html',body:'<title>Private admin sign-in</title>'}));
-  await page.goto(live+prefix);
-  const link=page.getByRole('link',{name:'Admin Portal (Demo)'});
-  await expect(link).toHaveAttribute('href',privateAdmin);
-  await link.click();
-  await expect(page).toHaveURL(privateAdmin);
-  await page.goto(live+prefix+'admin.html');
-  await expect(page).toHaveURL(privateAdmin);
-
-  await page.goto('/');
-  await expect(link).toHaveAttribute('href','admin.html');
-  await link.click();
+test('public pages omit admin links and only the GitHub test host is noindexed', async ({page,request}) => {
+  for (const origin of ['https://preview.github.io','https://stickify21.com']) {
+    await page.route(origin+'/**',async route=>{
+      const {pathname}=new URL(route.request().url());
+      await route.fulfill({response:await request.get(pathname)});
+    });
+    await page.goto(origin+'/');
+    await expect(page.locator('a[href*="admin.html"],a[href*="stickify21-admin"]')).toHaveCount(0);
+    await expect(page.locator('meta[name="robots"][content="noindex, nofollow"]')).toHaveCount(origin.endsWith('.github.io')?1:0);
+  }
+  await page.goto('/admin.html');
   await expect(page.locator('#admin-pin-input')).toBeVisible();
 });
 

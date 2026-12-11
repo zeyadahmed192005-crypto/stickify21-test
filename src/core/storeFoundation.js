@@ -1,11 +1,7 @@
-﻿import { initTheme } from './theme.js';
+import { initTheme } from './theme.js';
 
 initTheme();
 
-const adminLink = document.querySelector('[data-local-admin-link]');
-if (adminLink && ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname)) {
-  adminLink.setAttribute('href', 'admin.html');
-}
 
 const menu = document.querySelector('.store-menu');
 menu?.addEventListener('click', event => {

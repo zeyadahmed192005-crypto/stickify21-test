@@ -1,3 +1,4 @@
+import { siteLanguage } from '../storefront/routing.js';
 /**
  * STICKIFY 21 - Internationalization (i18n) Engine
  * Manages Arabic and English locales, string interpolation, and currency formatting.
@@ -16,13 +17,14 @@ let currentLang = DEFAULT_LANGUAGE;
  */
 export function initI18n() {
   const urlParams = new URLSearchParams(window.location.search);
-  const paramLang = urlParams.get('lang')?.toLowerCase();
+  const paramLang = siteLanguage() || (document.documentElement.dataset.siteBase ? document.documentElement.lang : urlParams.get('lang')?.toLowerCase());
   
   if (paramLang && (paramLang === 'ar' || paramLang === 'en')) {
     currentLang = paramLang;
-    localStorage.setItem('stickify21_lang', currentLang);
+    try { localStorage.setItem('stickify21_lang', currentLang); } catch {}
   } else {
-    const saved = localStorage.getItem('stickify21_lang');
+    let saved;
+    try { saved = localStorage.getItem('stickify21_lang'); } catch {}
     if (saved === 'ar' || saved === 'en') {
       currentLang = saved;
     } else {
@@ -49,7 +51,7 @@ export function getLanguage() {
 export function setLanguage(lang) {
   if (lang !== 'ar' && lang !== 'en') return;
   currentLang = lang;
-  localStorage.setItem('stickify21_lang', lang);
+  try { localStorage.setItem('stickify21_lang', lang); } catch {}
   applyDocumentDirection(lang);
 }
 
@@ -140,7 +142,7 @@ export function translateGovernorate(govAr, lang = currentLang) {
  */
 export function applyI18nToDom(lang = currentLang, root = document) {
   if (typeof document === 'undefined' || !root) return;
-  if (root === document) {
+  if (root === document && !document.documentElement.dataset.siteBase) {
     document.title = t('pageTitle');
   }
   root.querySelectorAll('[data-i18n]').forEach(el => {

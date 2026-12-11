@@ -1,3 +1,5 @@
+import { PUBLIC_SITE } from '../config/site-config.js';
+import { trustHtml } from './homeContent.js';
 import {CONFIG} from '../config/config.js';
 import {isPublicGalleryItem, POLICY_KEYS, publishedPolicy} from '../domain/editorial.js';
 import {validateEgyptianPhone} from '../domain/validation.js';
@@ -36,30 +38,30 @@ function link(href, title, classes = '') {
 function about() {
   return `<div class="public-about">
     <div class="public-about-story">
-      <h1 id="public-page-heading" tabindex="-1">${local('About','عن')} <bdi>STICKIFY 21</bdi></h1>
-      <p>${local('STICKIFY 21 is an independent Egyptian brand making vinyl stickers and bookmarks for the things you use every day.', 'STICKIFY 21 براند مصري مستقل يصنع استيكرات فينيل وفواصل كتب للأشياء التي تستخدمها كل يوم.')}</p>
+      <h1 id="public-page-heading" tabindex="-1">${t('publicCopyAboutPrefix')} <bdi>STICKIFY 21</bdi></h1>
+      <p>${t('publicCopyAboutLead')}</p>
       <div class="public-actions">
-        ${link('#/catalog',local('Browse the catalog','تصفح الكتالوج'),'foundation-button primary')}
+        ${link('#/catalog',t('publicCopyBrowseCatalog'),'foundation-button primary')}
         ${link('#/custom-print',t('navCustomPrint'),'foundation-button')}
       </div>
     </div>
     <figure class="public-about-art">
-      <img src="assets/editorial/TEC-03.webp" alt="${local('Vinyl sticker from the tech collection','استيكر فينيل من مجموعة التقنية')}">
-      <img src="assets/editorial/BOK-01.webp" alt="${local('Printed bookmark from the fantasy books collection','فاصل مطبوع من مجموعة روايات الخيال')}">
+      <img src="assets/editorial/TEC-03.webp" alt="${t('publicCopyTechStickerAlt')}">
+      <img src="assets/editorial/BOK-01.webp" alt="${t('publicCopyBookmarkAlt')}">
     </figure>
   </div>
   <div class="public-card-grid">
     <section class="public-panel">
-      <h2>${local('Vinyl stickers','استيكرات الفينيل')}</h2>
-      <p>${local('Choose from 6, 8, and 10 cm die-cut vinyl stickers in matte or glossy finishes.','اختر من استيكرات الفينيل المقصوصة بمقاسات 6 و8 و10 سم، بتشطيب مطفي أو لامع.')}</p>
+      <h2>${t('publicCopyVinylStickers')}</h2>
+      <p>${t('publicCopyAboutStickerSpecs')}</p>
     </section>
     <section class="public-panel">
-      <h2>${local('Bookmarks','فواصل الكتب')}</h2>
-      <p>${local('Our <bdi>15 × 5 cm</bdi> bookmarks are printed on 350 gsm cardstock with a matte finish.','فواصل كتب بمقاس <bdi>15 × 5</bdi> سم، مطبوعة على ورق مقوى بوزن 350 جم/م² وبتشطيب مطفي.')}</p>
+      <h2>${t('publicCopyAboutBookmarkName')}</h2>
+      <p>${t('publicCopyAboutBookmarkSpecs')}</p>
     </section>
     <section class="public-panel">
-      <h2>${local('Custom printing','الطباعة المخصصة')}</h2>
-      <p>${local('Print your own artwork for a gift, a club, a university society, or a business.','اطبع تصميمك الخاص لهدية أو لنادٍ أو لنشاط جامعي أو لشركة.')}</p>
+      <h2>${t('publicCopyCustomPrinting')}</h2>
+      <p>${t('publicCopyAboutCustomCopy')}</p>
     </section>
   </div>`;
 }
@@ -71,75 +73,81 @@ export function supportNumber(settings) {
 }
 
 function contact(settings) {
-  const {href,display} = supportNumber(settings);
+  const phone = supportNumber(settings);
+  const {href} = phone;
+  const {contact:channels} = trustHtml(getLanguage(),phone);
   const topics = [
-    [local('Order help','المساعدة بشأن طلب'),local('Hi STICKIFY 21, I have a question about an order.','أهلًا STICKIFY 21، لدي سؤال بخصوص طلب.')],
-    [local('Product question','سؤال عن منتج'),local('Hi STICKIFY 21, I have a question about a product.','أهلًا STICKIFY 21، لدي سؤال عن أحد المنتجات.')],
-    [local('Custom printing','الطباعة المخصصة'),local('Hi STICKIFY 21, I have a question about custom printing.','أهلًا STICKIFY 21، لدي سؤال عن الطباعة المخصصة.')],
-    [local('Shipping question','سؤال عن الشحن'),local('Hi STICKIFY 21, I have a question about shipping.','أهلًا STICKIFY 21، لدي سؤال عن الشحن.')]
+    [t('publicCopyOrderHelp'),t('publicCopyOrderHelpMessage')],
+    [t('publicCopyProductQuestion'),t('publicCopyProductQuestionMessage')],
+    [t('publicCopyCustomPrinting'),t('publicCopyPrintQuestionMessage')],
+    [t('publicCopyShippingQuestion'),t('publicCopyShippingQuestionMessage')]
   ];
-  return `${heading(local('Contact','تواصل معنا'))}
-    <p class="public-lead">${local('Chat with STICKIFY 21 on WhatsApp. Choose a topic to start a message.','تواصل مع STICKIFY 21 على واتساب. اختر موضوعًا لبدء المحادثة.')}</p>
+  return `${heading(t('publicCopyContactTitle'))}
+    <p class="public-lead">${t('publicCopyContactLead')}</p>
     <div class="public-panel public-contact">
-      <a href="${href}" target="_blank" rel="noopener noreferrer" class="foundation-button primary">WhatsApp <bdi>${display}</bdi></a>
+      <a href="${href}?text=${text(encodeURIComponent(t('publicWhatsAppMessage')))}" target="_blank" rel="noopener noreferrer" class="foundation-button primary">${t('publicWhatsAppName')}</a>
+      <div class="public-actions public-contact-channels">${channels}</div>
       <div class="public-actions">
         ${topics.map(([label,message])=>`<a class="foundation-button" href="${href}?text=${text(encodeURIComponent(message))}" target="_blank" rel="noopener noreferrer">${text(label)}</a>`).join('')}
       </div>
     </div>
     <div class="public-actions">
       ${link('#/track',t('navTrack'),'public-text-link')}
-      ${link('#/faq',local('Frequently asked questions','الأسئلة الشائعة'),'public-text-link')}
+      ${link('#/faq',t('publicCopyFaqLabel'),'public-text-link')}
     </div>`;
 }
 
-function faq() {
-  const sections = [
-    [local('Products','المنتجات'),[
-      [local('What sticker sizes and finishes are available?','ما مقاسات وتشطيبات الاستيكرات المتاحة؟'),
-        local('Catalog stickers come in 6, 8, and 10 cm sizes with matte or glossy finishes. Open a design to see its available options.','تتوفر استيكرات الكتالوج بمقاسات 6 و8 و10 سم، بتشطيب مطفي أو لامع. افتح صفحة التصميم لمشاهدة الخيارات المتاحة.'),
+export function faqSections() {
+  return [
+    [t('publicCopyProductsLabel'),[
+      [t('publicCopyFaqStickerSizes'),
+        t('publicCopyFaqStickerSizesAnswer'),
         ['#/size-guide',t('studioGuideTitle')]],
-      [local('What size are the bookmarks?','ما مقاس فواصل الكتب؟'),
-        local('Bookmarks measure 15 × 5 cm. They are printed on 350 gsm cardstock with a matte finish.','مقاس فواصل الكتب 15 × 5 سم. تُطبع على ورق مقوى بوزن 350 جم/م² وبتشطيب مطفي.')]
+      [t('publicCopyFaqBookmarkSize'),
+        t('publicCopyFaqBookmarkSizeAnswer')]
     ]],
-    [local('Orders','الطلبات'),[
-      [local('How do I track my order?','كيف أتابع طلبي؟'),
-        local('Open Track order and enter your order number and the mobile number you used at checkout.','افتح صفحة تتبع الطلب وأدخل رقم الطلب ورقم الموبايل الذي استخدمته عند إتمام الطلب.'),
+    [t('navTrack'),[
+      [t('publicCopyFaqTracking'),
+        t('publicCopyFaqTrackingAnswer'),
         ['#/track',t('navTrack')]],
-      [local('Who can help with an existing order?','كيف أحصل على مساعدة بشأن طلب قائم؟'),
-        local('Open Contact and choose Order help to start a conversation with the store.','افتح صفحة التواصل واختر المساعدة بشأن طلب لبدء المحادثة مع المتجر.'),
-        ['#/contact',local('Contact','تواصل معنا')]]
+      [t('publicCopyFaqOrderHelp'),
+        t('publicCopyFaqOrderHelpAnswer'),
+        ['#/contact',t('publicCopyContactTitle')]]
     ]],
-    [local('Custom printing','الطباعة المخصصة'),[
-      [local('Can I print my own design?','هل يمكنني طباعة تصميمي الخاص؟'),
-        local('Use Custom Print to upload your artwork and choose the finish, dimensions, and quantity. The studio shows the available options.','استخدم صفحة الطباعة المخصصة لرفع تصميمك واختيار التشطيب والمقاس والكمية. يعرض الاستوديو الخيارات المتاحة.'),
+    [t('publicCopyCustomPrinting'),[
+      [t('publicCopyFaqCustomPrint'),
+        t('publicCopyFaqCustomPrintAnswer'),
         ['#/custom-print',t('navCustomPrint')]]
     ]],
-    [local('Payments','الدفع'),[
-      [local('Where can I see my payment options?','أين أجد خيارات الدفع؟'),
-        local('Checkout shows the payment methods available for your order and any instructions for the method you select.','تعرض صفحة إتمام الطلب طرق الدفع المتاحة لطلبك وتعليمات طريقة الدفع التي تختارها.'),
-        ['#/policies/payments',local('Payment policy','سياسة الدفع')]]
+    [t('publicCopyPaymentsLabel'),[
+      [t('publicCopyFaqPayments'),
+        t('publicCopyFaqPaymentsAnswer'),
+        ['#/policies/payments',t('publicCopyPaymentPolicy')]]
     ]],
-    [local('Shipping','الشحن'),[
-      [local('How much does shipping cost?','كم تبلغ تكلفة الشحن؟'),
-        local('Shipping depends on your governorate. View the current rates or select your governorate in the cart to see the cost for your order.','تختلف تكلفة الشحن حسب المحافظة. راجع الأسعار الحالية أو اختر محافظتك في السلة لتعرف تكلفة الشحن لطلبك.'),
+    [t('publicCopyShippingLabel'),[
+      [t('publicCopyFaqShipping'),
+        t('publicCopyFaqShippingAnswer'),
         ['#/policies/shipping',t('footerShippingRates')]]
     ]]
   ];
+}
+
+function faq() {
   return heading(t('publicFaq'))+'<div class="public-faq">'+
-    sections.map(([category,questions])=>`<section><h2>${text(category)}</h2>${questions.map(([question,answer,action])=>
+    faqSections().map(([category,questions])=>`<section><h2>${text(category)}</h2>${questions.map(([question,answer,action])=>
       `<details><summary>${text(question)}</summary><div><p>${text(answer)}</p>${action ? link(...action,'public-text-link') : ''}</div></details>`
     ).join('')}</section>`).join('')+'</div>';
 }
 
-function policyTitle(key) {
+export function policyTitle(key) {
   return {
-    shipping:local('Shipping and delivery','الشحن والتوصيل'),
-    returns:local('Returns and exchanges','الاسترجاع والاستبدال'),
-    cancellation:local('Order cancellation','إلغاء الطلبات'),
-    'custom-printing':local('Custom printing','الطباعة المخصصة'),
-    payments:local('Payments','الدفع'),
-    privacy:local('Privacy policy','سياسة الخصوصية'),
-    terms:local('Terms of service','الشروط والأحكام')
+    shipping:t('publicCopyShippingTitle'),
+    returns:t('publicCopyReturnsTitle'),
+    cancellation:t('publicCopyCancellationTitle'),
+    'custom-printing':t('publicCopyCustomPrinting'),
+    payments:t('publicCopyPaymentsLabel'),
+    privacy:t('publicCopyPrivacyTitle'),
+    terms:t('publicCopyTermsTitle')
   }[key];
 }
 
@@ -166,9 +174,9 @@ function policies(key,settings) {
   const approved = approvedText(settings,key);
   const body = approved ? '<div class="public-policy-copy">'+policyCopy(approved.body)+'</div>' : `
     <div class="public-panel">
-      <h2>${local('Awaiting owner approval','بانتظار اعتماد صاحب المتجر')}</h2>
-      <p>${local('Contact the store if you have a question about this policy.','تواصل مع المتجر إذا كان لديك سؤال بشأن هذه السياسة.')}</p>
-      ${link('#/contact',local('Contact','تواصل معنا'),'public-text-link')}
+      <h2>${t('publicCopyPendingPolicy')}</h2>
+      <p>${t('publicCopyPendingPolicyHelp')}</p>
+      ${link('#/contact',t('publicCopyContactTitle'),'public-text-link')}
     </div>`;
   return `${link('#/policies',indexTitle,'home-crumb')}
     ${heading(approved?.title || policyTitle(key))}
@@ -179,16 +187,16 @@ function policies(key,settings) {
 }
 
 export function galleryPhotos(records) {
-  return (Array.isArray(records) ? records : [])
+  return [...PUBLIC_SITE.gallery,...(Array.isArray(records) ? records : [])]
     .filter(isPublicGalleryItem)
     .map(item=>({item,image:sanitizeUrl(item.image)}))
     .filter(({image})=>image && !/^data:image\/svg/i.test(image))
     .sort((a,b)=>(Number(a.item.order) || 0)-(Number(b.item.order) || 0))
     .map(({item,image})=>{
       const caption = local(item.captionEn || item.captionAr,item.captionAr || item.captionEn);
-      const alt = caption || local('Customer photo','صورة من أحد العملاء');
+      const alt = caption || t('publicCopyCustomerPhoto');
       return `<figure class="public-photo showcase-item">
-        <img src="${text(image)}" alt="${text(alt)}" loading="lazy">
+        <img src="${text(image)}" alt="${text(alt)}" loading="lazy" decoding="async" width="320" height="320">
         ${caption ? '<figcaption>'+text(caption)+'</figcaption>' : ''}
       </figure>`;
     }).join('');
@@ -198,8 +206,8 @@ function gallery(records) {
   const photos = galleryPhotos(records);
   return heading(t('publicGallery')) + (photos ? '<div class="gallery-grid">'+photos+'</div>' : `
     <div class="public-panel public-gallery-empty">
-      <p>${local('No customer photos have been published yet.','لم تُنشر صور من العملاء بعد.')}</p>
-      ${link('#/catalog',local('Browse the catalog','تصفح الكتالوج'),'foundation-button')}
+      <p>${t('publicCopyGalleryEmpty')}</p>
+      ${link('#/catalog',t('publicCopyBrowseCatalog'),'foundation-button')}
     </div>`);
 }
 
