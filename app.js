@@ -372,12 +372,10 @@ export function renderCategories() {
   };
   grid.innerHTML = visible.map(entry=>{
     const {id,image,category}=entry;
-    const approvedArt=sanitizeUrl(category?.image);
+    const imageSource=sanitizeUrl(category?.image) || (image ? 'assets/editorial/'+image+'.webp' : '');
     return `
     <a class="collection-tile" href="${escapeHtml(catalogHref(id))}">
-      ${approvedArt ? '<img src="'+escapeHtml(approvedArt)+'" alt="" loading="lazy" width="88" height="88">'
-        : state.products.some(product=>product.sku===image && product.image==='catalog/'+image+'.png')
-        ? '<img src="assets/editorial/'+image+'.webp" alt="" loading="lazy" width="88" height="88">' : ''}
+      ${imageSource ? `<img src="${escapeHtml(imageSource)}" alt="" decoding="async" width="88" height="88">` : ''}
       <span>${escapeHtml(label(entry))}</span>
     </a>`;
   }).join('');

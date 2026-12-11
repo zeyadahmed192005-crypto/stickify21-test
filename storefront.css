@@ -49,8 +49,8 @@
 .section-heading { display:flex; align-items:baseline; justify-content:space-between; gap:var(--space-4); margin-block-end:var(--space-4); }
 .section-heading h2, .store-promotions h2 { font-size:var(--section-type); font-weight:700; line-height:1.12; letter-spacing:-.035em; }
 .section-heading a, .home-crumb { display:inline-flex; align-items:center; min-block-size:44px; font-size:.875rem; font-weight:600; text-decoration:underline; text-underline-offset:.25em; }
-.collection-strip { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:var(--space-2); }
-.collection-tile { display:grid; gap:var(--space-2); align-content:start; justify-items:center; min-inline-size:0; background:var(--panel); border:1px solid var(--line); padding:.5rem .25rem .65rem; text-align:center; font-size:clamp(.7rem,1.2vw,.9rem); font-weight:700; }
+.collection-strip { display:grid; grid-auto-flow:column; grid-auto-columns:max(8rem,15.5%); gap:var(--space-2); overflow-x:auto; padding:.2rem .2rem .6rem; scroll-snap-type:x proximity; scroll-padding-inline:.2rem; scrollbar-width:thin; }
+.collection-tile { display:grid; scroll-snap-align:start; gap:var(--space-2); align-content:start; justify-items:center; min-inline-size:0; background:var(--panel); border:1px solid var(--line); padding:.5rem .25rem .65rem; text-align:center; font-size:clamp(.7rem,1.2vw,.9rem); font-weight:700; }
 .collection-tile:hover { border-color:var(--accent-text); color:var(--accent-text); }
 .collection-tile img { width:100%; height:clamp(2.6rem,6.2vw,5.5rem); object-fit:contain; }
 
@@ -117,7 +117,6 @@ html:has(.catalog-filter-dialog[open]) .mobile-destinations { display:none; }
 @media (min-width:48rem) {
   .store-wrap { width:min(100% - 4rem,var(--max-width)); }
   .editorial-hero { grid-template-columns:1fr 1.04fr; }
-  .collection-strip { grid-template-columns:repeat(8,minmax(0,1fr)); }
   .merch-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
   .store-promotions { grid-template-columns:1.1fr 1fr; }
   .catalog-layout { grid-template-columns:minmax(10rem,14rem) minmax(0,1fr); }
@@ -135,7 +134,6 @@ html:has(.catalog-filter-dialog[open]) .mobile-destinations { display:none; }
   .catalog-tools { inline-size:100%; }
 }
 @media(max-width:22rem) {
-  .collection-strip { grid-template-columns:repeat(2,minmax(0,1fr)); }
   .storefront .store-header-row { gap:.15rem; }
   .hero-actions { gap:.5rem 1rem; }
 }
