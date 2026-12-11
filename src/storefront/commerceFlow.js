@@ -259,7 +259,9 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
     if (!view) return;
     if (view==='track') {renderTrack(hash);return;}
     settings=getSettings() || settings;
-    render();
+    // Mount checkout once, after refreshing the payment methods and coupons.
+    if (view==='checkout') roots.checkout.replaceChildren();
+    else render();
     try {await refresh();} catch {notice='buySaveError';}
     if (generation!==stamp) return;
     const saved=getSession(attemptKey);
