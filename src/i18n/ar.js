@@ -18,7 +18,6 @@ export const AR = {
   buyLiveConfirmationUnavailable: "مفيش طلب حديث في الجلسة دي. استخدم رقم طلبك عشان تتابعه.",
   buyLiveSaveError: "تعذّر حفظ طلبك. السلة لسه موجودة.",
   buyLiveRateLimited: "طلبات كتير في وقت قصير. استنى دقيقة وجرّب تاني.",
-  footerLiveAdmin: "إدارة المتجر",
   buyLiveClosed: "الطلبات الأونلاين مقفولة حاليًا.",
   buyCheckoutIntro: "أدخل بيانات التوصيل والدفع لطلب تجريبي محلي.",
   buyConfirmation: "تم استلام الطلب التجريبي",
@@ -618,7 +617,6 @@ export const AR = {
   footerAboutStory: 'من نحن (قصة STICKIFY 21)',
   footerTerms: 'الشروط والأحكام',
   footerPrivacy: 'سياسة الخصوصية وأمان البيانات',
-  footerAdminDemo: 'مدخل الإدارة (Admin Demo)',
   footerCopyright: 'جميع الحقوق محفوظة © 2026 براند STICKIFY 21 مصر.',
 
   // Toasts

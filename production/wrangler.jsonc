@@ -5,8 +5,7 @@
   "workers_dev": true,
   "preview_urls": false,
   "vars": {
-    "APP_ORIGIN": "https://stickify21-store.stickify21.workers.dev",
-    "STORE_ADMIN_URL": "https://stickify21-admin.stickify21.workers.dev/store-admin"
+    "APP_ORIGIN": "https://stickify21-store.stickify21.workers.dev"
   },
   "durable_objects": {
     "bindings": [{"name":"LIVE_ORDERS","class_name":"LiveStoreRecords"}]

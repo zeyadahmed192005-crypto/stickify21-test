@@ -54,8 +54,6 @@ export default {
       for (const [name,value] of Object.entries(headers)) output.headers.set(name,value);
       return new HTMLRewriter()
         .on('head',{element(el){el.prepend('<meta name="stickify21-live-store" content="enabled">',{html:true});}})
-        .on('[data-local-admin-link]',{element(el){el.setAttribute('href',env.STORE_ADMIN_URL);el.removeAttribute('data-local-admin-link');}})
-        .on('[data-i18n=footerAdminDemo]',{element(el){el.setAttribute('data-i18n','footerLiveAdmin');el.setInnerContent('Store administration');}})
         .transform(output);
     }
     if (!/^(?:\/(?:foundation|storefront|studios|commerce|public-content)\.css|\/app\.js|\/dist\/styles\.css|\/logo\.jpg|\/(?:assets|catalog)\/[a-z0-9_./-]+\.(?:webp|png|jpg|jpeg|avif|gif|svg)|\/src\/[a-z0-9_./-]+\.js)$/i.test(pathname)) {

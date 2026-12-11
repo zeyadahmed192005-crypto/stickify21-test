@@ -2,13 +2,20 @@
 <html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8">
+  <script>
+    if (/(^|\.)github\.io$/i.test(location.hostname)) {
+      const robots = document.createElement('meta');
+      robots.name = 'robots';
+      robots.content = 'noindex, nofollow';
+      document.head.append(robots);
+    }
+  </script>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>STICKIFY 21 | Waterproof Vinyl Stickers &amp; Bookmarks in Egypt</title>
   
   <!-- Primary Meta Tags -->
   <meta name="title" content="STICKIFY 21 | Waterproof Vinyl Stickers &amp; Bookmarks in Egypt">
   <meta name="description" content="Shop waterproof die-cut vinyl stickers, cardstock bookmarks and custom printing from STICKIFY 21 in Egypt.">
-  <meta name="keywords" content="vinyl stickers, bookmarks, custom printing, Egypt, STICKIFY 21">
   <meta name="author" content="STICKIFY 21">
   <meta name="theme-color" content="#FF5000">
   <link rel="canonical" href="https://stickify21.com/">
@@ -377,7 +384,6 @@
           <ul class="space-y-1.5 text-[11px]">
             <li><a href="#/about" class="hover:text-[#FF5000] transition" data-i18n="footerAboutStory">من نحن (قصة STICKIFY 21)</a></li>
             <li><a href="#/policies" class="hover:text-[#FF5000] transition" data-i18n="publicPolicies">Store policies</a></li>
-            <li><a href="https://stickify21-admin.stickify21.workers.dev/" data-local-admin-link class="hover:text-zinc-900 transition flex items-center gap-1 font-mono text-zinc-400"><span data-i18n="footerAdminDemo">مدخل الإدارة (Admin Demo)</span></a></li>
           </ul>
         </div>
       </div>

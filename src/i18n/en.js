@@ -18,7 +18,6 @@ export const EN = {
   buyLiveConfirmationUnavailable: "No recent order is available in this session. Use your order number to track an existing order.",
   buyLiveSaveError: "Your order could not be saved. Your cart is still available.",
   buyLiveRateLimited: "Too many requests. Wait a minute and try again.",
-  footerLiveAdmin: "Store administration",
   buyLiveClosed: "Online orders are currently closed.",
   buyCheckoutIntro: "Enter delivery and payment details for a local demo order.",
   buyConfirmation: "Demo order received",
@@ -618,7 +617,6 @@ export const EN = {
   footerAboutStory: 'About STICKIFY 21',
   footerTerms: 'Terms & Conditions',
   footerPrivacy: 'Privacy & Data Security',
-  footerAdminDemo: 'Admin Portal (Demo)',
   footerCopyright: 'All rights reserved © 2026 STICKIFY 21 Egypt.',
 
   // Toasts
