@@ -55,6 +55,48 @@ function artworkBounds(image) {
   };
 }
 
+async function imageForPng(element) {
+  if (!element) throw new Error('Missing mockup image');
+  const source=new URL(element.src);
+  const image=new Image();
+  if (source.origin!==location.origin && ['https:','http:'].includes(source.protocol)) {
+    image.crossOrigin='anonymous';
+  }
+  image.src=source.href;
+  await image.decode();
+  return image;
+}
+
+async function saveMockupPng(backdrop, layers, surface) {
+  const canvas=document.createElement('canvas');
+  const width=canvas.width=backdrop.naturalWidth;
+  const height=canvas.height=backdrop.naturalHeight;
+  const context=canvas.getContext('2d');
+  context.imageSmoothingQuality='high';
+  context.drawImage(backdrop,0,0);
+  for (const {image,bounds,layout} of layers) {
+    const cropWidth=image.naturalWidth*100/bounds.imageWidth;
+    const cropHeight=image.naturalHeight*100/bounds.imageHeight;
+    const artWidth=width*layout.width;
+    const artHeight=height*layout.height;
+    context.save();
+    context.translate(layout.x*width,layout.y*height);
+    context.scale(layout.squeeze,1);
+    context.rotate(layout.rotation*Math.PI/180);
+    context.drawImage(image,-bounds.left*cropWidth/100,-bounds.top*cropHeight/100,cropWidth,cropHeight,
+      -artWidth/2,-artHeight/2,artWidth,artHeight);
+    context.restore();
+  }
+  const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+  if (!blob) throw new Error('PNG encoding failed');
+  const url=URL.createObjectURL(blob);
+  const link=document.createElement('a');
+  link.href=url;
+  link.download='stickify21-mockup-'+surface+'.png';
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+
 export function createPreviewStudio(root, getProducts, openPurchase) {
   let surface='laptop';
   let layers={laptop:[],phone:[],bottle:[],notebook:[],book:[]};
@@ -66,27 +108,28 @@ export function createPreviewStudio(root, getProducts, openPurchase) {
   let counter=0;
   let notice='';
   let listHtml='';
+  let exporting=false;
 
   const items=()=>layers[surface];
   const selected=()=>items().find(item=>item.id===selectedId) || null;
   const artBounds=new Map();
-  const scaleOf=item=>item.cm*photos[surface].pxPerCm/photos[surface].w;
+  const scaleOf=(item,photo=photos[surface])=>item.cm*photo.pxPerCm/photo.w;
 
-  function projectedWidth(width) {
-    const curve=photos[surface].curve;
+  function projectedWidth(width,photo=photos[surface]) {
+    const {curve}=photo;
     if (!curve) return width;
     const diameter=curve.r*2;
     // A flat length becomes an arc. Only its front-facing chord is visible.
     return diameter*Math.sin(Math.min(Math.PI/2,width/diameter));
   }
 
-  function footprint(item) {
-    const {w,h}=artBounds.get(item.productId) ?? {w:1,h:1};
+  function footprint(item,photo,bounds) {
+    const {w,h}=bounds ?? {w:1,h:1};
     const angle=item.rotation*Math.PI/180;
     const cos=Math.abs(Math.cos(angle));
     const sin=Math.abs(Math.sin(angle));
-    const scale=scaleOf(item);
-    return {w:scale*(w*cos+h*sin),h:scale*(w*sin+h*cos)*ratio(surface)};
+    const scale=scaleOf(item,photo);
+    return {w:scale*(w*cos+h*sin),h:scale*(w*sin+h*cos)*photo.w/photo.h};
   }
 
   function remember() {
@@ -95,21 +138,67 @@ export function createPreviewStudio(root, getProducts, openPurchase) {
   }
 
   // Keep a sticker on the usable part of the photo and on a valid angle.
-  function place(item) {
-    const photo=photos[surface];
+  function place(item,photo=photos[surface],bounds=artBounds.get(item.productId)) {
     const [x0,y0,x1,y1]=photo.region;
     item.rotation=((Math.round(item.rotation)%360)+360)%360;
-    const {w,h}=footprint(item);
-    const halfWidth=projectedWidth(w)/2;
+    const {w,h}=footprint(item,photo,bounds);
+    const halfWidth=projectedWidth(w,photo)/2;
     const pin=(value,low,high)=>low>high?(low+high)/2:Math.min(high,Math.max(low,value));
     item.x=pin(item.x,x0+halfWidth,x1-halfWidth);
     item.y=pin(item.y,y0+h/2,y1-h/2);
   }
 
   function fits(item) {
-    const [x0,y0,x1,y1]=photos[surface].region;
-    const {w,h}=footprint(item);
+    const photo=photos[surface];
+    const [x0,y0,x1,y1]=photo.region;
+    const {w,h}=footprint(item,photo,artBounds.get(item.productId));
     return projectedWidth(w)<=x1-x0 && h<=y1-y0;
+  }
+
+  function stickerLayout(item,photo,bounds) {
+    const scale=scaleOf(item,photo);
+    const layout={x:item.x,y:item.y,rotation:item.rotation,squeeze:1,
+      width:scale*(bounds?.w ?? 1),height:scale*(bounds?.h ?? 1)*photo.w/photo.h};
+    const {curve}=photo;
+    if (curve) {
+      const angle=Math.max(-1.2,Math.min(1.2,(item.x-curve.cx)/curve.r));
+      const {w}=footprint(item,photo,bounds);
+      layout.x=curve.cx+curve.r*Math.sin(angle);
+      layout.squeeze=projectedWidth(w,photo)/w*Math.cos(angle);
+    }
+    return layout;
+  }
+
+  async function exportPng() {
+    if (exporting || !items().length) return;
+    const surfaceKey=surface;
+    const photo=photos[surfaceKey];
+    const backdrop=root.querySelector('#studio-preview-photo');
+    const placed=new Map(items().map(item=>[item.id,{...item}]));
+    // Equal layers follow DOM order, with the selected sticker on top.
+    const active=selectedId;
+    const snapshot=[...root.querySelectorAll('.preview-device .preview-sticker')].map(node=>{
+      const item=placed.get(node.dataset.stickerId);
+      return {item,art:node.querySelector('img'),measured:artBounds.get(item.productId)};
+    }).sort((a,b)=>Number(a.item.id===active)-Number(b.item.id===active));
+    exporting=true;
+    paint();
+    try {
+      if (snapshot.length!==placed.size) throw new Error('Missing sticker');
+      const [background,...layers]=await Promise.all([imageForPng(backdrop),...snapshot.map(async ({item,art,measured})=>{
+        const image=await imageForPng(art);
+        const bounds=measured ?? artBounds.get(item.productId) ?? artworkBounds(image);
+        if (!measured) place(item,photo,bounds);
+        return {image,bounds,layout:stickerLayout(item,photo,bounds)};
+      })]);
+      await saveMockupPng(background,layers,surfaceKey);
+      notice='';
+    } catch {
+      notice=t('studioPngFailed');
+    } finally {
+      exporting=false;
+      paint();
+    }
   }
 
   function add(productId) {
@@ -171,6 +260,7 @@ export function createPreviewStudio(root, getProducts, openPurchase) {
             <button type="button" class="foundation-button" data-preview-action="clear">${t('studioClearAll')}</button>
           </div>
           <div id="studio-placed-list" class="preview-placed" role="group" aria-label="${t('studioPlaced')}"></div>
+          <button type="button" class="foundation-button" data-preview-action="download">${t('studioDownloadPng')}</button>
           <button type="button" class="foundation-button primary" data-preview-action="purchase">${t('studioPurchaseOptions')}</button>
           <p class="studio-note" id="studio-preview-status" role="status"></p>
         </section>
@@ -222,31 +312,24 @@ export function createPreviewStudio(root, getProducts, openPurchase) {
           art.decode().then(()=>{
             if (!artBounds.has(product.id)) artBounds.set(product.id,artworkBounds(art));
             if (el.isConnected) {
-              items().filter(sticker=>sticker.productId===product.id).forEach(place);
+              items().filter(sticker=>sticker.productId===product.id).forEach(sticker=>place(sticker));
               paint();
             }
           }).catch(()=>{});
         }
         el.setAttribute('aria-label',t('studioMoveArtwork',{name:productName(product)}));
       }
-      let shownX=item.x, squeeze=1;
-      if (photo.curve) {
-        const angle=Math.max(-1.2,Math.min(1.2,(item.x-photo.curve.cx)/photo.curve.r));
-        shownX=photo.curve.cx+photo.curve.r*Math.sin(angle);
-        const {w}=footprint(item);
-        squeeze=projectedWidth(w)/w*Math.cos(angle);
-      }
+      const bounds=artBounds.get(item.productId);
+      const layout=stickerLayout(item,photo,bounds);
       const isSelected=item.id===selectedId;
       el.id=isSelected?'studio-placed-sticker':'';
       el.setAttribute('aria-pressed',String(isSelected));
       el.style.zIndex=isSelected?4:2;
-      el.style.setProperty('--squeeze',squeeze);
-      el.style.setProperty('--x',shownX*100+'%');
-      el.style.setProperty('--y',item.y*100+'%');
-      const bounds=artBounds.get(item.productId);
-      const scale=scaleOf(item);
-      el.style.setProperty('--sticker-width',scale*(bounds?.w ?? 1)*100+'%');
-      el.style.setProperty('--sticker-height',scale*(bounds?.h ?? 1)*ratio(surface)*100+'%');
+      el.style.setProperty('--squeeze',layout.squeeze);
+      el.style.setProperty('--x',layout.x*100+'%');
+      el.style.setProperty('--y',layout.y*100+'%');
+      el.style.setProperty('--sticker-width',layout.width*100+'%');
+      el.style.setProperty('--sticker-height',layout.height*100+'%');
       const art=el.querySelector('img');
       if (art && bounds) {
         art.style.left=bounds.left+'%';
@@ -254,7 +337,7 @@ export function createPreviewStudio(root, getProducts, openPurchase) {
         art.style.width=bounds.imageWidth+'%';
         art.style.height=bounds.imageHeight+'%';
       }
-      el.style.setProperty('--rotate',item.rotation+'deg');
+      el.style.setProperty('--rotate',layout.rotation+'deg');
     });
     stale.forEach(el=>el.remove());
 
@@ -271,6 +354,7 @@ export function createPreviewStudio(root, getProducts, openPurchase) {
     root.querySelector('#studio-rotation-value').value=(current?current.rotation:0)+'°';
     root.querySelectorAll('[data-preview-action=up],[data-preview-action=left],[data-preview-action=right],[data-preview-action=down],[data-preview-action=reset],[data-preview-action=remove],[data-preview-action=purchase]').forEach(button=>{button.disabled=!current;});
     root.querySelector('[data-preview-action=clear]').disabled=!items().length;
+    root.querySelector('[data-preview-action=download]').disabled=exporting || !items().length;
     root.querySelector('[data-preview-action=undo]').disabled=!history.length;
 
     const html=items().map((item,index)=>{
@@ -281,7 +365,7 @@ export function createPreviewStudio(root, getProducts, openPurchase) {
     list.hidden=!html;
     if (html!==listHtml) {list.innerHTML=html;listHtml=html;}
     list.querySelectorAll('[data-placed-id]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.placedId===selectedId)));
-    root.querySelector('#studio-preview-status').textContent=notice || (current && !fits(current) ? t('studioStickerDoesNotFit') : product?productName(product):t('studioSelectSticker'));
+    root.querySelector('#studio-preview-status').textContent=(exporting ? t('studioPreparingPng') : notice) || (current && !fits(current) ? t('studioStickerDoesNotFit') : product?productName(product):t('studioSelectSticker'));
   }
 
   function move(direction) {
@@ -355,6 +439,7 @@ export function createPreviewStudio(root, getProducts, openPurchase) {
       case 'clear':
         if (items().length) {remember();layers[surface]=[];selectedId=null;notice='';paint();}
         break;
+      case 'download': exportPng();break;
       case 'purchase': {
         const sticker=selected();
         if (sticker) openPurchase({productId:sticker.productId,surface,x:sticker.x,y:sticker.y,rotation:sticker.rotation,sizeCm:sticker.cm,scale:scaleOf(sticker)});

@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { readFile } from 'node:fs/promises';
 
 const image = {name:'sample.png',mimeType:'image/png',buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAMgAAABkCAYAAADDhn8LAAABHUlEQVR4nO3VMRHAMBDEwHcQhj8Zh4AjE9gtr9fc2u/sAY6e8wwIBC48CASBQBAIBIFAEAgEgUAQCASBQBAIBIFAEAgEgUAQCASBQBAIBIFAEAgEgUAQCASBQBAIBIFAEAgEgUAQCASBQBAIBIFAEAgEgUAQCASBQBAIBIFAEAgEgUAQCASBQBAIBIFAEAgEgUAQCASBQBAIBIFAEAgEgUAQCASBQBAIBIFAEAgEgUAQCASBQBAIBIFAEAgEgUAQCASBQBAIBIFAEAgEgUAQCASBQBAIBIFAEAgEgUAQCASBQBAIBIFAEAgEgUAQCASBQBAIBIFAEAgEgUAQCMy/D7tFAxZCpG96AAAAAElFTkSuQmCC','base64')};
 const cart = page => page.evaluate(()=>JSON.parse(localStorage.getItem('stickify21_cart') || '[]'));
@@ -226,4 +227,61 @@ test('Preview supports all surfaces, drag, keyboard placement, undo, reset and s
   await page.goto('/#/size-guide');
   await expect(page.locator('.guide-stickers figure')).toHaveCount(3);
   await expect(page.locator('.guide-bookmark')).toContainText('15 × 5 cm');
+});
+
+
+test('PNG download contains the photo and all sticker placements without controls or an outline',async({page})=>{
+  await page.goto('/#/preview');
+  const button=page.getByRole('button',{name:'Download PNG'});
+  await expect(button).toBeDisabled();
+  const artwork=page.locator('[data-preview-product="stk-anm-15"]');
+  await artwork.click();
+  await page.locator('[data-preview-size="6"]').click();
+  await artwork.click();
+  await page.locator('[data-preview-size="10"]').click();
+  for(let i=0;i<7;i++) await page.getByRole('button',{name:'Move right'}).click();
+  for(let i=0;i<4;i++) await page.getByRole('button',{name:'Move down'}).click();
+  await page.locator('#studio-preview-rotate').fill('25');
+  await expect.poll(()=>page.locator('#studio-placed-sticker img').evaluate(img=>parseFloat(img.style.width))).toBeGreaterThan(110);
+  const [download]=await Promise.all([page.waitForEvent('download'),button.click()]);
+  expect(download.suggestedFilename()).toBe('stickify21-mockup-laptop.png');
+  const bytes=await readFile(await download.path());
+  expect(bytes.subarray(0,8)).toEqual(Buffer.from([137,80,78,71,13,10,26,10]));
+  const result=await page.evaluate(async data=>{
+    const exported=new Image();
+    exported.src='data:image/png;base64,'+data;
+    await exported.decode();
+    const photo=document.querySelector('#studio-preview-photo');
+    const canvas=document.createElement('canvas');
+    canvas.width=exported.width;
+    canvas.height=exported.height;
+    const ctx=canvas.getContext('2d',{willReadFrequently:true});
+    ctx.drawImage(photo,0,0);
+    const original=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+    ctx.drawImage(exported,0,0);
+    const png=ctx.getImageData(0,0,canvas.width,canvas.height).data;
+    const stage=photo.getBoundingClientRect();
+    const areas=[...document.querySelectorAll('.preview-device .preview-sticker')].map(sticker=>{
+      const box=sticker.getBoundingClientRect();
+      return {
+        x0:(box.left-stage.left)/stage.width*canvas.width, x1:(box.right-stage.left)/stage.width*canvas.width,
+        y0:(box.top-stage.top)/stage.height*canvas.height, y1:(box.bottom-stage.top)/stage.height*canvas.height,
+      };
+    });
+    const changes=areas.map(()=>0);
+    let outside=0;
+    for(let y=0;y<canvas.height;y++){
+      for(let x=0;x<canvas.width;x++){
+        const i=(y*canvas.width+x)*4;
+        if(Math.max(...[0,1,2].map(c=>Math.abs(original[i+c]-png[i+c])))<12) continue;
+        const area=areas.findIndex(({x0,x1,y0,y1})=>x>=x0-1&&x<=x1+1&&y>=y0-1&&y<=y1+1);
+        if(area<0) outside++;
+        else changes[area]++;
+      }
+    }
+    return {width:canvas.width,height:canvas.height,changes,outside};
+  },bytes.toString('base64'));
+  expect(result).toMatchObject({width:735,height:526,outside:0});
+  expect(result.changes[0]).toBeGreaterThan(2500);
+  expect(result.changes[1]).toBeGreaterThan(result.changes[0]*1.7);
 });
