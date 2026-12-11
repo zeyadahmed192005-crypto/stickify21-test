@@ -1049,26 +1049,10 @@ export function showToast(message, type = 'success') {
 
   const toast = document.createElement('div');
   const bg = type === 'error' ? 'bg-red-600 text-white' : (type === 'warning' ? 'bg-amber-500 text-zinc-950' : 'bg-zinc-900 text-white');
-  toast.className = `px-4 py-3 rounded-xl text-xs font-semibold shadow-lg flex items-center gap-2 transform transition-all duration-200 translate-y-3 opacity-0 ${bg}`;
-  
-  const iconSpan = document.createElement('span');
-  iconSpan.textContent = '';
-
-  const textSpan = document.createElement('span');
-  textSpan.textContent = message;
-
-  toast.appendChild(iconSpan);
-  toast.appendChild(textSpan);
-  container.appendChild(toast);
-
-  setTimeout(() => {
-    toast.classList.remove('translate-y-3', 'opacity-0');
-  }, 10);
-
-  setTimeout(() => {
-    toast.classList.add('translate-y-3', 'opacity-0');
-    setTimeout(() => toast.remove(), 250);
-  }, 3000);
+  toast.className = `px-4 py-3 rounded-xl text-xs font-semibold shadow-lg ${bg}`;
+  toast.textContent = message;
+  container.replaceChildren(toast);
+  setTimeout(() => toast.remove(), 3000);
 }
 
 // ==========================================

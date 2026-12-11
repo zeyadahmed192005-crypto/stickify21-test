@@ -168,7 +168,22 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
         </section>
       </div>
       <aside class="studio-summary buy-summary">
-        <div id="buy-checkout-summary"></div>
+        <div id="buy-checkout-summary" tabindex="-1"></div>
+        <section id="buy-checkout-coupon" class="buy-checkout-coupon" hidden aria-labelledby="buy-checkout-coupon-label">
+          <p id="buy-checkout-coupon-label"><strong>${t('buyCoupon')}</strong> <bdi data-checkout-coupon-code></bdi></p>
+          <p id="buy-checkout-coupon-error" class="buy-error" role="status"></p>
+          <div class="buy-coupon-row">
+            <button type="button" class="foundation-button" data-checkout-edit-coupon>${t('buyCouponEdit')}</button>
+            <button type="button" class="foundation-button" data-checkout-remove-coupon>${t('studioRemove')}</button>
+          </div>
+          <div data-checkout-coupon-editor hidden>
+            <label for="checkout-coupon-input">${t('buyCoupon')}</label>
+            <div class="buy-coupon-row">
+              <input id="checkout-coupon-input" type="text" dir="ltr" maxlength="40" autocomplete="off" aria-describedby="buy-checkout-coupon-error">
+              <button type="button" class="foundation-button" data-checkout-apply-coupon>${t('buyApply')}</button>
+            </div>
+          </div>
+        </section>
         <p id="buy-checkout-notice" class="buy-error" role="status">${notice?message(notice):''}</p>
         <button type="submit" id="checkout-submit-btn" class="foundation-button primary">${t(label('buySubmit','buyLiveSubmit'))}</button>
       </aside></form>`;
@@ -180,6 +195,10 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
     if (!section.querySelector('#guest-checkout')) return;
     const q=quote();
     section.querySelector('#buy-checkout-summary').innerHTML=summary(q,true);
+    const coupon=section.querySelector('#buy-checkout-coupon');
+    coupon.hidden=!q.couponReason;
+    coupon.querySelector('[data-checkout-coupon-code]').textContent=code;
+    coupon.querySelector('#buy-checkout-coupon-error').textContent=q.couponReason?t(q.couponReason):'';
     const account=methods().find(item=>item.id===method);
     const transfer=section.querySelector('#buy-transfer');
     const receiptFields=section.querySelector('#buy-receipt-fields');
@@ -198,7 +217,7 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
     const reason=live && !settings.acceptingOrders?'buyLiveClosed':!getCart().length?'buyEmpty':warnings().some(Boolean)?'buyCartChanged':notice;
     section.querySelector('#buy-checkout-notice').textContent=reason?message(reason):'';
     const button=section.querySelector('#checkout-submit-btn');
-    button.disabled=submitting||checkingReceipt||!getCart().length||q.missingPrice||warnings().some(Boolean)||!account;
+    button.disabled=submitting||checkingReceipt||!getCart().length||q.missingPrice||Boolean(q.couponReason)||warnings().some(Boolean)||!account;
     button.textContent=submitting?t(label('buySaving','buyLiveSaving')):t(label('buySubmit','buyLiveSubmit'));
   }
 
@@ -458,7 +477,40 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
       chooseReceipt(file);
     }
   });
+  function updateCheckoutCoupon(nextCode) {
+    code=nextCode.trim();
+    rememberQuote();
+    notice='';
+    couponNotice=code?quote().couponReason || 'buyCouponApplied':'buyCouponRemoved';
+    refreshCheckout();
+    const panel=roots.checkout.querySelector('#buy-checkout-coupon');
+    if (panel.hidden) {
+      panel.querySelector('[data-checkout-coupon-editor]').hidden=true;
+      roots.checkout.querySelector('#buy-checkout-summary').focus();
+    } else {
+      panel.querySelector('input').focus();
+    }
+  }
+
+  roots.checkout.addEventListener('keydown',event=>{
+    if (event.key==='Enter' && !event.isComposing && event.target.id==='checkout-coupon-input') {
+      event.preventDefault();
+      updateCheckoutCoupon(event.target.value);
+    }
+  });
   roots.checkout.addEventListener('click',event=>{
+    if (event.target.closest('[data-checkout-edit-coupon]')) {
+      const editor=roots.checkout.querySelector('[data-checkout-coupon-editor]');
+      editor.hidden=false;
+      const input=editor.querySelector('input');
+      input.value=code;
+      input.focus();
+      input.select();
+    }
+    if (event.target.closest('[data-checkout-remove-coupon]')) updateCheckoutCoupon('');
+    if (event.target.closest('[data-checkout-apply-coupon]')) {
+      updateCheckoutCoupon(roots.checkout.querySelector('#checkout-coupon-input').value);
+    }
     if (event.target.closest('[data-buy-remove-receipt]') && !submitting) {clearReceipt();refreshCheckout();}
   });
   roots.checkout.addEventListener('submit',event=>{event.preventDefault();submitCheckout();});

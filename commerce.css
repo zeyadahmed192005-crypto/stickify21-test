@@ -22,6 +22,8 @@
 .buy-auto-pack .buy-cart-item { margin-block:.5rem; }
 .buy-coupon-row { margin-block-start:.3rem; }
 .buy-coupon-row input { flex:1 1 5rem; }
+.buy-checkout-coupon { margin-block:var(--space-3); }
+.buy-checkout-coupon bdi { overflow-wrap:anywhere; }
 .buy-page :is(input[type=text],input[type=tel],textarea) {
   background:var(--canvas); color:var(--copy); border:1px solid var(--control-line); border-radius:var(--radius);
   min-block-size:44px; inline-size:100%; min-inline-size:0; padding:.5rem .65rem; font:inherit;
@@ -40,6 +42,9 @@
 .buy-methods label:has(input:checked) { outline:2px solid var(--focus); outline-offset:-1px; }
 .buy-methods small { display:block; color:var(--subtle); font-weight:400; }
 #buy-transfer,#buy-receipt-fields { display:grid; gap:.5rem; padding:.75rem; background:var(--canvas); border:1px solid var(--line); border-radius:var(--radius); }
+.buy-page :is(#buy-transfer,#buy-receipt-fields) { grid-template-columns:minmax(0,1fr); min-inline-size:0; }
+#checkout-receipt { inline-size:100%; min-inline-size:0; }
+#buy-transfer dd { overflow-wrap:anywhere; }
 .buy-proof { display:flex; flex-wrap:wrap; align-items:center; gap:.65rem; overflow-wrap:anywhere; }
 .buy-proof img { inline-size:5rem; block-size:4rem; object-fit:contain; }
 .buy-review-lines,.buy-timeline { display:grid; gap:.5rem; padding:0; margin:0; list-style:none; }

@@ -179,7 +179,9 @@
   }
   .mobile-destinations :is(a,button):is(:hover,:focus-visible) { background:var(--raised); }
   .storefront:has(:is(#product-detail-modal,#policy-modal):not(.hidden)) .mobile-destinations { display:none; }
-  .storefront :is(.floating-whatsapp,#toast-container) { bottom:calc(var(--mobile-bar) + var(--space-3)); }
+  .storefront #toast-container { position:static; max-inline-size:none; margin-inline:var(--space-3); overflow-wrap:anywhere; }
+  .storefront #toast-container:not(:empty) { margin-block:var(--space-3); }
+  .storefront .floating-whatsapp { bottom:calc(var(--mobile-bar) + var(--space-3)); }
 }
 
 :root { --control-line:#857b70; }

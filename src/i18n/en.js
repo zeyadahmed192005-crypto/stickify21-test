@@ -66,6 +66,7 @@ export const EN = {
   buyTotal: "Order total",
   buyCoupon: "Discount code",
   buyApply: "Apply",
+  buyCouponEdit: "Edit",
   buyCouponApplied: "Discount code applied.",
   buyCouponRemoved: "Discount code removed.",
   buyCouponInvalid: "This discount code is invalid or unavailable.",

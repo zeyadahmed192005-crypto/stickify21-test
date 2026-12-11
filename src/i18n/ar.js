@@ -66,6 +66,7 @@ export const AR = {
   buyTotal: "إجمالي الطلب",
   buyCoupon: "كود الخصم",
   buyApply: "تطبيق",
+  buyCouponEdit: "تعديل",
   buyCouponApplied: "تم تطبيق كود الخصم.",
   buyCouponRemoved: "تم حذف كود الخصم.",
   buyCouponInvalid: "كود الخصم ده غير صالح أو مش متاح.",

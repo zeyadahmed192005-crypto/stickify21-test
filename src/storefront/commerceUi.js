@@ -134,7 +134,7 @@ export function summary(quote,includeLines=false) {
     <p class="studio-note">${quote.missingPrice?t('storePriceMissing'):quote.shippingReason?t(quote.shippingReason):!quote.freeShippingAllowed?t('buyFreeUnavailable')
       :quote.freeShipping?t('buyFreeShipping'):t('buyFreeRemaining',{amount:moneyMinor(quote.remaining)})}</p>
     ${!quote.missingPrice && quote.freeShippingAllowed && !quote.shippingReason ? '<progress class="buy-shipping-progress" aria-label="'+t('buyFreeShipping')+'" value="'+Math.min(quote.qualifying,quote.threshold+1)+'" max="'+(quote.threshold+1)+'"></progress>':''}
-    ${quote.couponReason ? '<p class="buy-error">'+t(quote.couponReason)+'</p>':''}`;
+    ${!includeLines && quote.couponReason ? '<p class="buy-error">'+t(quote.couponReason)+'</p>':''}`;
 }
 
 const dateLabel = value => {
