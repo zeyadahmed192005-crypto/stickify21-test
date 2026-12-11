@@ -163,7 +163,7 @@ function policyCopy(body) {
   return body.split(/\r?\n[ \t]*\r?\n/).map(part=>'<p>'+text(part)+'</p>').join('');
 }
 
-function policies(key,settings) {
+function policies(key,settings,showDeliveryRates) {
   const indexTitle = t('publicPolicies');
   if (!key) {
     return heading(indexTitle)+'<ul class="public-policy-list">'+POLICY_KEYS.map(slug=>
@@ -182,7 +182,7 @@ function policies(key,settings) {
     ${heading(approved?.title || policyTitle(key))}
     <div id="policy-modal-body" class="public-policy-body">
       ${body}
-      ${key === 'shipping' ? `<section class="public-panel public-rates"><h2>${t('footerShippingRates')}</h2>${deliveryRateList(settings || {})}</section>` : ''}
+      ${key === 'shipping' && showDeliveryRates ? `<section class="public-panel public-rates"><h2>${t('footerShippingRates')}</h2>${deliveryRateList(settings || {})}</section>` : ''}
     </div>`;
 }
 
@@ -211,9 +211,9 @@ function gallery(records) {
     </div>`);
 }
 
-export function renderPublicContent(container,route,settings,records) {
+export function renderPublicContent(container,route,settings,records,{showDeliveryRates=true}={}) {
   const content = {
-    about, contact:()=>contact(settings), faq, policies:()=>policies(route.policy,settings), gallery:()=>gallery(records)
+    about, contact:()=>contact(settings), faq, policies:()=>policies(route.policy,settings,showDeliveryRates), gallery:()=>gallery(records)
   };
   container.innerHTML = link('#/',t('navHomeFoundation'),'home-crumb')+content[route.page]();
 }

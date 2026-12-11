@@ -986,7 +986,7 @@ export function initHashRouter() {
       document.querySelectorAll('[data-store-feature], [data-commerce-view], #recently-viewed-section, #public-content').forEach(section=>{section.hidden=true;});
       document.getElementById('prerendered-route')?.removeAttribute('hidden');
     } else {
-      document.getElementById('prerendered-route')?.setAttribute('hidden','');
+      document.getElementById('prerendered-route')?.remove();
     }
     if (!overlay) {
       closeOverlay(document.getElementById('product-detail-modal'), hash === state.productReturnHash);

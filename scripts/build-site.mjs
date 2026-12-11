@@ -195,7 +195,7 @@ function pageBody(html,lang,path,product,category) {
   }
   const container={innerHTML:''};
   const route=publicRoute('#'+path);
-  if (route) renderPublicContent(container,route,undefined,SEED_SHOWCASE);
+  if (route) renderPublicContent(container,route,undefined,SEED_SHOWCASE,{showDeliveryRates:options.live!=='true'});
   if (path==='/custom-print') renderPrintQuote(container);
   if (product) {
     const price=startingPrice(product);
