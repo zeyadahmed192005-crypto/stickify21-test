@@ -83,3 +83,11 @@ test('a clean product URL adds an item and opens checkout without saving an orde
   await expect(page.locator('[data-commerce-view=checkout] h1')).toBeVisible();
   expect(writes).toBe(0);
 });
+
+test('the language switch works before the storefront module loads',async({page})=>{
+  await page.route('**/app.js',route=>route.abort());
+  await page.goto('/ar/#categories-section');
+  await page.locator('#lang-toggle-btn').click();
+  await expect(page).toHaveURL(/\/en\/#categories-section$/);
+  await expect(page.locator('html')).toHaveAttribute('lang','en');
+});

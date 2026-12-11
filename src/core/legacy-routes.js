@@ -1,6 +1,19 @@
 (async () => {
   const base = document.documentElement.dataset.siteBase;
   if (!base) return;
+
+  // The rendered language control is clickable before the storefront module loads.
+  document.addEventListener('click', event => {
+    if (!event.target.closest?.('#lang-toggle-btn') || typeof window.toggleStoreLanguage==='function') return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    const current = new URL(location.href);
+    const next = document.documentElement.lang==='ar' ? 'en' : 'ar';
+    const path = current.pathname.slice(base.length).replace(/^(ar|en)(?:\/|$)/,'');
+    current.pathname = base+next+'/'+path;
+    current.searchParams.delete('lang');
+    location.assign(current.href);
+  },true);
   const path = location.pathname.slice(base.length);
   const parts = /^(?:(ar|en)\/)?(.*)$/.exec(path);
   const params = new URLSearchParams(location.search);
