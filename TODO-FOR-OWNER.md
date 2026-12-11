@@ -20,3 +20,9 @@ Optional public facts go in src/config/site-config.js. Catalog prices and operat
 3. For a GitHub Pages project preview, publish the generated output with the project base path. Verify that the GitHub host returns the noindex meta tag after JavaScript runs. A static-only preview does not provide the production order API.
 4. After publishing and verifying the domain, submit the generated sitemap in Google Search Console and check the Arabic and English canonicals. Check previews in Facebook Sharing Debugger and a WhatsApp test conversation.
 5. Repeat the mobile Lighthouse runs from the actual production hostname. Verify a real-device checkout and an authorized test order separately before launch.
+
+## Image performance follow-up
+
+- No catalog SKU was missing an Arabic or English name. Raster originals were unavailable for S21-01, DEV-01, DEV-02, ARB-01, ARB-02, FAC-01, FAC-02, ANM-DEMO, GAM-01, GYM-01, BM-01, BM-02 and BM-03. The storefront uses existing safe SVG artwork where available. Supply original raster art for these SKUs if they need individual responsive derivatives or social cards.
+- GitHub Pages ignores custom cache headers. For a standalone static deployment, Cloudflare Pages can honor _headers on its free tier. Keep real checkout and tracking on the existing Cloudflare Worker, which applies cache rules to fingerprinted images.
+- Repeat the image checks on the public hostname after approving a release. CDN behavior and network conditions can affect Lighthouse results.
