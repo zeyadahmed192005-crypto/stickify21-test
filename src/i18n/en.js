@@ -23,6 +23,7 @@ export const EN = {
   buyEdit: "Edit options",
   buySaveOptions: "Save cart changes",
   buyEditPrint: "Open print studio",
+  buyAcceptAllPrices: "Accept all current prices",
   buyUpdatePrice: "Accept current price",
   buyCartUnavailable: "This item or quantity is no longer available.",
   buyCartVariantReview: "Review the size and finish before placing your order.",

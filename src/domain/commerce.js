@@ -131,7 +131,13 @@ export function cartWarnings(cart,products,settings) {
       const parts=Array.isArray(item.items)?item.items.map(part=>({...part,productId:part.productId||part.id})):[];
       const quote=quoteBundle(parts,target,products);
       if (!quote.ok || parts.some(part=>!checkProductStock(byId.get(part.productId),counts.get(part.productId)).available)) return {reason:'buyCartBundleReview'};
-      if (quote.totals.total!==amount(item.price)) return {reason:'buyCartBundleReview'};
+      const {base,discount,total}=quote.totals;
+      if (total!==amount(item.price) || parts.some((part,index)=>amount(part.price)!==amount(quote.items[index].price))) {
+        return {reason:'buyCartPriceChanged',price:total/100,bundlePricing:{
+          rawTotal:base/100,savings:discount/100,discountRate:CONFIG.PACK_CONFIG[target].discountRate,
+          items:item.items.map((part,index)=>({...part,price:quote.items[index].price})),
+        }};
+      }
       return null;
     }
     if (item.type==='custom_print') {

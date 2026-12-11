@@ -111,6 +111,7 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
           <p class="studio-note" id="buy-coupon-feedback" role="status">${couponNotice?t(couponNotice):''}</p>
           ${summary(q)}
           ${issues.some(Boolean)?'<p class="buy-error">'+t('buyCartChanged')+'</p>':''}
+          ${issues.some(issue=>issue?.price!==undefined)?'<button type="button" class="foundation-button" data-buy-all-prices>'+t('buyAcceptAllPrices')+'</button>':''}
           <a class="foundation-button primary" href="#/checkout">${t('buyCheckout')}</a>
         </aside>
       </div>`);
@@ -397,17 +398,30 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
     if (event.target.closest('[data-buy-remove-code]')) {code='';rememberQuote();couponNotice='buyCouponRemoved';renderCart();return;}
     const button=event.target.closest('button');
     const row=button?.closest('[data-buy-index]');
-    if (!row || !button) return;
-    const index=Number(row.dataset.buyIndex);
+    if (!button) return;
+    const index=Number(row?.dataset.buyIndex);
     const items=getCart();
+    const allPrices=button.hasAttribute('data-buy-all-prices');
+    if (allPrices || button.hasAttribute('data-buy-price')) {
+      const issues=warnings();
+      const next=items.map((line,i)=>{
+        const issue=issues[i];
+        return (allPrices || i===index) && issue?.price!==undefined
+          ? {...line,...issue.bundlePricing,price:issue.price} : line;
+      });
+      if (replaceCart(next)) {
+        if (code) couponNotice=quote().couponReason || 'buyCouponApplied';
+        renderCart();
+        if (allPrices) roots.cart.querySelector('.buy-summary a[href="#/checkout"]')?.focus();
+      } else notify(t('buySaveError'),'error');
+      return;
+    }
     const item=items[index];
     if (!item) return;
     if (button.hasAttribute('data-buy-edit')) {editStandard(item);return;}
-    const warning=warnings()[index];
     const delta=Number(button.dataset.buyQty);
     let next;
     if (button.hasAttribute('data-buy-remove')) next=items.filter((_,i)=>i!==index);
-    if (button.hasAttribute('data-buy-price') && warning?.price!==undefined) next=items.map((line,i)=>i===index?{...line,price:warning.price}:line);
     if (Number.isInteger(delta) && Math.abs(delta)===1) next=items.map((line,i)=>i===index?{...line,quantity:Math.max(1,Math.min(99,line.quantity+delta))}:line);
     if (next && replaceCart(next)) {
       renderCart();

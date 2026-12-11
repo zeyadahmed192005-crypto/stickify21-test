@@ -23,6 +23,7 @@ export const AR = {
   buyEdit: "عدّل الاختيارات",
   buySaveOptions: "احفظ تعديل السلة",
   buyEditPrint: "افتح استوديو الطباعة",
+  buyAcceptAllPrices: "وافق على كل الأسعار الحالية",
   buyUpdatePrice: "وافق على السعر الحالي",
   buyCartUnavailable: "المنتج أو الكمية دي مش متاحة حاليًا.",
   buyCartVariantReview: "راجع المقاس والتشطيب قبل تأكيد الطلب.",
