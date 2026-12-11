@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>STICKIFY 21 | Live Store Administration</title>
+  <link rel="stylesheet" href="/foundation.css">
+  <style>
+    body{margin:0;font:1rem/1.55 system-ui,sans-serif;background:var(--canvas,#fafafa);color:var(--copy,#141414)}
+    main,header{width:min(72rem,calc(100% - 2rem));margin:1.5rem auto}
+    h1,h2,h3{line-height:1.15}h1{font-size:clamp(1.75rem,4vw,3rem)}
+    header a{margin-inline-end:1rem}section,details.order{border:1px solid var(--neutral-border,#ddd);background:var(--panel,#fff);border-radius:.5rem;padding:1rem;margin-block:1rem}
+    .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.75rem 1rem}
+    label{display:block}label span{display:block}fieldset{margin-block:.8rem;border:1px solid var(--line,#aaa);border-radius:.4rem;padding:.9rem}
+    button,input,select{font:inherit;min-height:2.75rem}button,input:not([type=checkbox]),select{box-sizing:border-box;border:1px solid var(--line,#aaa);border-radius:.35rem;padding:.4rem .65rem}
+    input:not([type=checkbox]),select{width:100%}input[type=checkbox]{min-height:0;margin-inline-end:.4rem}
+    button{color:var(--ink,#141414);background:var(--paper,#fafafa);cursor:pointer}button.primary{background:#ff5000;border-color:#b63b00;color:#141414;font-weight:700}
+    [role=status]{min-height:1.5em;overflow-wrap:anywhere}summary{cursor:pointer;padding-block:.25rem;font-weight:650}
+    a{color:var(--accent-text,#923300)}code,.wrap{overflow-wrap:anywhere}.actions{display:flex;gap:.75rem;flex-wrap:wrap;align-items:center}
+  </style>
+</head>
+<body>
+<header>
+  <strong>STICKIFY 21</strong>
+  <h1>Live store administration</h1>
+  <nav aria-label="Store administration"><a href="#orders">Orders</a><a href="#settings">Shipping &amp; payments</a><a href="/">Open private demo</a></nav>
+</header>
+<main>
+  <section id="orders" aria-labelledby="order-heading">
+    <h2 id="order-heading">Live orders</h2>
+    <button id="reload-orders" type="button">Refresh orders</button>
+    <p id="order-feedback" role="status"></p>
+    <div id="order-list"></div>
+    <button id="more-orders" type="button" hidden>Load older orders</button>
+  </section>
+  <section id="settings" aria-labelledby="setting-heading">
+    <h2 id="setting-heading">Shipping &amp; payments</h2>
+    <form id="store-settings">
+      <fieldset id="setting-fields" disabled>
+        <legend>Live checkout</legend>
+        <label><input type="checkbox" name="enabled">Accept real orders</label>
+        <label><input type="checkbox" name="cod">Allow cash on delivery</label>
+        <fieldset>
+          <legend>Manual transfers</legend>
+          <p>Enter the receiving account shown to customers. Leave an account blank to disable that method. Check the incoming transfer in your own account before marking it verified.</p>
+          <div class="grid">
+            <label><span>InstaPay address or mobile number</span><input name="instapay" maxlength="90" dir="ltr"></label>
+            <label><span>InstaPay account holder</span><input name="instapayHolder" maxlength="100"></label>
+            <label><span>Vodafone Cash wallet number</span><input name="vodafone" maxlength="30" inputmode="tel" dir="ltr"></label>
+            <label><span>Vodafone Cash account holder</span><input name="vodafoneHolder" maxlength="100"></label>
+          </div>
+        </fieldset>
+        <fieldset>
+          <legend>Governorate delivery rates</legend>
+          <p>Enter the delivery fee in EGP. Blank means delivery is unavailable. Enter 0 for free delivery.</p>
+          <div class="grid" id="shipping-rates"></div>
+        </fieldset>
+        <button type="submit" class="primary">Save live settings</button>
+      </fieldset>
+      <p id="settings-feedback" role="status"></p>
+    </form>
+  </section>
+</main>
+<script type="module">
+import { escapeHtml as text } from '/src/utils/escape.js';
+const api='/store-admin/api/';
+const orderList=document.querySelector('#order-list');
+const orderFeedback=document.querySelector('#order-feedback');
+const form=document.querySelector('#store-settings');
+const fields=document.querySelector('#setting-fields');
+const settingsFeedback=document.querySelector('#settings-feedback');
+const rates=document.querySelector('#shipping-rates');
+const more=document.querySelector('#more-orders');
+const reload=document.querySelector('#reload-orders');
+const currency=new Intl.NumberFormat('en-EG',{style:'currency',currency:'EGP'});
+let governorates=[],transitions={},revision=0,cursor=null;
+
+async function call(path,method='GET',input) {
+  const response=await fetch(api+path,{method,cache:'no-store',
+    ...(input?{headers:{'Content-Type':'application/json'},body:JSON.stringify(input)}:{})});
+  if(response.status===401) throw new Error('Your session expired. Open this page again to sign in.');
+  const result=await response.json().catch(()=>null);
+  if(!response.ok || !result) throw new Error(result?.error||'The store service is unavailable. Try again.');
+  return result;
+}
+function renderSettings(settings) {
+  revision=settings.revision;
+  form.elements.enabled.checked=settings.enabled;
+  form.elements.cod.checked=settings.cod;
+  for (const key of ['instapay','vodafone','instapayHolder','vodafoneHolder']) form.elements[key].value=settings[key]||'';
+  rates.replaceChildren(...governorates.map(({id,nameAr})=>{
+    const label=document.createElement('label');
+    const name=document.createElement('span');
+    name.textContent=id.replaceAll('_',' ').replace(/\b\w/g,m=>m.toUpperCase())+' · '+nameAr;
+    const input=document.createElement('input');
+    input.type='number';input.min='0';input.max='10000';input.step='0.01';input.name='rate-'+id;
+    input.value=settings.shipping[id]??'';
+    label.append(name,input);
+    return label;
+  }));
+}
+function option(value,label=value) {
+  return '<option value="'+text(value)+'">'+text(label)+'</option>';
+}
+function itemMarkup(line) {
+  return '<li>'+text(line.quantity)+' × '+text(line.nameEn||line.nameAr||line.productId)
+    +(line.sizeKey?' · '+text(line.sizeKey)+' / '+text(line.finish):'')
+    +(line.items?.length?'<ul>'+line.items.map(itemMarkup).join('')+'</ul>':'')+'</li>';
+}
+function orderMarkup(order) {
+  const id=text(order.id);
+  const method={instapay:'InstaPay',vodafone_cash:'Vodafone Cash',cod:'Cash on delivery'}[order.paymentMethod];
+  const customer=order.customer;
+  const proof=order.paymentDetails?.proofAttached;
+  const availablePayments=order.paymentVerified?[]:
+    (order.paymentMethod==='cod'?['verified']:['verified','rejected']);
+  return `<details class="order">
+    <summary>${id} · ${text(currency.format(order.total))} · ${text(order.status)} · ${text(method)}</summary>
+    <dl><dt>Received</dt><dd>${text(new Date(order.date).toLocaleString('en-EG',{timeZone:'Africa/Cairo'}))}</dd>
+    <dt>Delivery information</dt><dd class="wrap">${[customer.name,customer.phone,customer.governorate,customer.city,customer.address,customer.landmark,customer.notes].filter(Boolean).map(text).join(' · ')}</dd>
+    <dt>Payment</dt><dd>${text(method)} · ${text(order.paymentDetails.status.replaceAll('_',' '))}
+      ${order.paymentDetails.reference?' · '+text(order.paymentDetails.reference):''}
+      ${proof?' · <a href="'+api+'receipt/'+id+'" download>Download transfer receipt</a>':''}
+    </dd><dt>Shipping</dt><dd>${text(currency.format(order.shippingCost))}</dd></dl>
+    <ul aria-label="Items">${order.lines.map(itemMarkup).join('')}</ul>
+    <form data-order-id="${id}">
+      <div class="grid">
+        <label><span>Order status</span><select name="status">${[order.status,...(transitions[order.status]||[])].map(v=>option(v)).join('')}</select></label>
+        ${availablePayments.length?'<label><span>Payment review</span><select name="payment">'+option('','Keep current')+
+          availablePayments.map(v=>option(v,v==='verified'?'Verified in my account':'Reject transfer')).join('')+'</select></label>':''}
+        <label><span>Courier</span><input name="courier" maxlength="80" value="${text(order.courier||'')}"></label>
+        <label><span>Tracking number</span><input name="trackingNumber" maxlength="100" value="${text(order.trackingNumber||'')}"></label>
+      </div>
+      <p role="status"></p><button type="submit">Save order</button>
+    </form></details>`;
+}
+async function loadOrders(append=false) {
+  reload.disabled=more.disabled=true;
+  orderFeedback.textContent='Loading orders…';
+  try {
+    const data=await call('orders'+(append&&cursor?'?before='+encodeURIComponent(cursor):''));
+    if (!append) orderList.replaceChildren();
+    orderList.insertAdjacentHTML('beforeend',data.orders.map(orderMarkup).join(''));
+    cursor=data.before;
+    more.hidden=!cursor;
+    orderFeedback.textContent=orderList.childElementCount
+      ?orderList.childElementCount+' live orders shown.':'No live orders yet.';
+  } catch(error){orderFeedback.textContent=error.message;}
+  finally {reload.disabled=more.disabled=false;}
+}
+form.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const input=new FormData(form);
+  const shipping=Object.fromEntries(governorates.filter(({id})=>input.get('rate-'+id)!=='')
+    .map(({id})=>[id,Number(input.get('rate-'+id))]));
+  fields.disabled=true;
+  settingsFeedback.textContent='Saving…';
+  try {
+    const settings=await call('settings','PUT',{revision,enabled:input.has('enabled'),cod:input.has('cod'),shipping,
+      ...Object.fromEntries(['instapay','vodafone','instapayHolder','vodafoneHolder'].map(key=>[key,input.get(key)]))});
+    renderSettings(settings);
+    settingsFeedback.textContent=settings.enabled?'Saved. Live checkout is open.':'Saved. Live checkout is closed.';
+  } catch(error){settingsFeedback.textContent=error.message;}
+  finally{fields.disabled=false;}
+});
+orderList.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const edit=event.target;
+  const input=Object.fromEntries(new FormData(edit));
+  if(!input.payment) delete input.payment;
+  const status=edit.querySelector('[role=status]');
+  const submit=edit.querySelector('button[type=submit]');
+  submit.disabled=true;
+  status.textContent='Saving…';
+  try {
+    const order=await call('orders/'+encodeURIComponent(edit.dataset.orderId),'PATCH',input);
+    const details=edit.closest('details');
+    details.insertAdjacentHTML('beforebegin',orderMarkup(order));
+    const updated=details.previousElementSibling;
+    updated.open=true;
+    updated.querySelector('[role=status]').textContent='Order saved.';
+    updated.querySelector('summary').focus();
+    details.remove();
+  } catch(error){status.textContent=error.message;}
+  finally{submit.disabled=false;}
+});
+reload.addEventListener('click',()=>loadOrders());
+more.addEventListener('click',()=>loadOrders(true));
+try {
+  const settings=await call('settings');
+  governorates=settings.governorates;
+  transitions=settings.transitions;
+  renderSettings(settings);
+  fields.disabled=false;
+  await loadOrders();
+} catch(error){settingsFeedback.textContent=orderFeedback.textContent=error.message;}
+</script>
+</body>
+</html>

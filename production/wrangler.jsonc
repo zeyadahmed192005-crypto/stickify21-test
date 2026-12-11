@@ -1,0 +1,17 @@
+{
+  "name": "stickify21-store",
+  "main": "store-worker.mjs",
+  "compatibility_date": "2026-12-10",
+  "workers_dev": true,
+  "preview_urls": false,
+  "vars": {
+    "APP_ORIGIN": "https://stickify21-store.stickify21.workers.dev",
+    "STORE_ADMIN_URL": "https://stickify21-admin.stickify21.workers.dev/store-admin"
+  },
+  "durable_objects": {
+    "bindings": [{"name":"LIVE_ORDERS","class_name":"LiveStoreRecords"}]
+  },
+  "migrations": [{"tag":"live-orders-v1","new_sqlite_classes":["LiveStoreRecords"]}],
+  "ratelimits": [{"name":"ORDER_RATES","namespace_id":"672121","simple":{"limit":20,"period":60}}],
+  "assets": {"directory":"./site-assets","binding":"ASSETS","run_worker_first":true,"html_handling":"none"}
+}

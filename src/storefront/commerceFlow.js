@@ -1,4 +1,5 @@
 ﻿import { storage } from '../data/storage.js';
+import { isLiveStore, submitLiveOrder, trackLiveOrder } from '../data/liveStore.js';
 import { getLanguage, t } from '../i18n/index.js';
 import { escapeHtml } from '../utils/escape.js';
 import { generateOrderId, generateIdempotencyKey } from '../utils/ids.js';
@@ -27,6 +28,9 @@ const field=(name,label,value,type='text',extras='')=>`<label for="buy-${name}">
 </label>`;
 
 export function createCommerce({getCart,replaceCart,getProducts,getSettings,editStandard,notify}) {
+  const live=isLiveStore();
+  const label=(demo,production)=>live?production:demo;
+  const message=key=>t(live && key==='buySaveError'?'buyLiveSaveError':key);
   const roots={
     cart:document.getElementById('cart-modal'),checkout:document.getElementById('checkout-modal'),
     confirmation:document.getElementById('order-confirmation-modal'),track:document.getElementById('order-tracking-modal'),
@@ -38,7 +42,7 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
   let coupons=[];
   let orders=[];
   const remembered=getSession(preferenceKey);
-  let code=remembered?.code || '';
+  let code=live?'':remembered?.code || '';
   let destination=remembered?.destination || '';
   const rememberQuote=()=>setSession(preferenceKey,{code,destination});
   let draft={name:'',phone:'',city:'',address:'',landmark:'',notes:'',reference:''};
@@ -55,7 +59,7 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
 
   const quote=()=>checkoutQuote({items:getCart(),code,coupons,orders,settings,destination});
   const warnings=()=>cartWarnings(getCart(),products,settings);
-  const methods=()=>paymentOptions(settings,getCart());
+  const methods=()=>live && !settings.acceptingOrders?[]:paymentOptions(settings,getCart());
 
   async function refresh() {
     const [nextSettings,catalog,nextCoupons,nextOrders,categories]=await Promise.all([
@@ -79,7 +83,7 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
           <label for="cart-destination">${t('buyGovernorate')}
             <select id="cart-destination">${deliveryOptions(destination,settings)}</select>
           </label>
-          <form id="buy-coupon-form">
+          ${live?'':`<form id="buy-coupon-form">
             <label for="coupon-input">${t('buyCoupon')}</label>
             <div class="buy-coupon-row">
               <input id="coupon-input" type="text" dir="ltr" value="${text(code)}" maxlength="40" autocomplete="off">
@@ -87,7 +91,7 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
               ${code?'<button type="button" class="foundation-button" data-buy-remove-code>'+t('studioRemove')+'</button>':''}
             </div>
           </form>
-          <p class="studio-note" id="buy-coupon-feedback" role="status">${couponNotice?t(couponNotice):''}</p>
+          <p class="studio-note" id="buy-coupon-feedback" role="status">${couponNotice?t(couponNotice):''}</p>`}
           ${summary(q)}
           ${issues.some(Boolean)?'<p class="buy-error">'+t('buyCartChanged')+'</p>':''}
           <a class="foundation-button primary" href="#/checkout">${t('buyCheckout')}</a>
@@ -98,7 +102,7 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
   function renderCheckout() {
     const pay=methods();
     if (!pay.some(item=>item.id===method)) method=pay[0]?.id || '';
-    roots.checkout.innerHTML=buyHeading('buyCheckout','buyCheckoutIntro','<a class="foundation-button" href="#/cart">'+t('buyBackCart')+'</a>')
+    roots.checkout.innerHTML=buyHeading('buyCheckout',label('buyCheckoutIntro','buyLiveCheckoutIntro'),'<a class="foundation-button" href="#/cart">'+t('buyBackCart')+'</a>')
       + `<form id="guest-checkout" class="studio-layout buy-layout" novalidate>
       <div class="buy-checkout-fields">
         <section class="studio-panel">
@@ -142,8 +146,8 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
       </div>
       <aside class="studio-summary buy-summary">
         <div id="buy-checkout-summary"></div>
-        <p id="buy-checkout-notice" class="buy-error" role="status">${notice?t(notice):''}</p>
-        <button type="submit" id="checkout-submit-btn" class="foundation-button primary">${t('buySubmit')}</button>
+        <p id="buy-checkout-notice" class="buy-error" role="status">${notice?message(notice):''}</p>
+        <button type="submit" id="checkout-submit-btn" class="foundation-button primary">${t(label('buySubmit','buyLiveSubmit'))}</button>
       </aside></form>`;
     refreshCheckout();
   }
@@ -168,22 +172,22 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
       <div class="buy-proof"><img src="${text(receipt.url)}" alt=""><span>${text(receipt.name)}</span>
       <button class="foundation-button" type="button" data-buy-remove-receipt>${t('studioRemove')}</button></div>`:'';
     section.querySelector('#buy-error-payment').textContent=account?'':t('studioPaymentConflict');
-    const reason=!getCart().length?'buyEmpty':warnings().some(Boolean)?'buyCartChanged':notice;
-    section.querySelector('#buy-checkout-notice').textContent=reason?t(reason):'';
+    const reason=live && !settings.acceptingOrders?'buyLiveClosed':!getCart().length?'buyEmpty':warnings().some(Boolean)?'buyCartChanged':notice;
+    section.querySelector('#buy-checkout-notice').textContent=reason?message(reason):'';
     const button=section.querySelector('#checkout-submit-btn');
     button.disabled=submitting||checkingReceipt||!getCart().length||warnings().some(Boolean)||!account;
-    button.textContent=submitting?t('buySaving'):t('buySubmit');
+    button.textContent=submitting?t(label('buySaving','buyLiveSaving')):t(label('buySubmit','buyLiveSubmit'));
   }
 
   function renderConfirmation() {
     const pointer=confirmed || getSession(confirmationKey);
     const order=pointer && orders.find(entry=>entry.demoCheckout && entry.id===pointer.id && entry.idempotencyKey===pointer.key);
-    shownOrder=order?safeTrackingView(order):null;
-    roots.confirmation.innerHTML=shownOrder ? buyHeading('buyConfirmation','buyOrderIntro')
+    shownOrder=live?pointer?.order:order?safeTrackingView(order):null;
+    roots.confirmation.innerHTML=shownOrder ? buyHeading(label('buyConfirmation','buyLiveConfirmation'),label('buyOrderIntro','buyLiveOrderIntro'))
       + '<div class="studio-layout buy-result">'+publicOrder(shownOrder,{confirmation:true})+'</div>'
       + `<div class="buy-next-links"><a class="foundation-button primary" href="#/track/${encodeURIComponent(shownOrder.id)}">${t('buyTrackButton')}</a>
         <a class="foundation-button" href="#/catalog">${t('buyBrowse')}</a></div>`
-      : buyHeading('buyConfirmationTitle','buyConfirmationUnavailable','<a class="foundation-button" href="#/track">'+t('buyTrackButton')+'</a>');
+      : buyHeading('buyConfirmationTitle',label('buyConfirmationUnavailable','buyLiveConfirmationUnavailable'),'<a class="foundation-button" href="#/track">'+t('buyTrackButton')+'</a>');
   }
 
   function renderTrack(hash) {
@@ -277,7 +281,7 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
   }
 
   async function submitCheckout() {
-    if (submitting || checkingReceipt) return;
+    if (submitting || checkingReceipt || (live && !settings.acceptingOrders)) return;
     const guest=validateGuest({...draft,destination});
     const before=quote();
     const selected=methods().find(entry=>entry.id===method);
@@ -316,12 +320,13 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
       for (const item of items.filter(line=>line.type==='custom_print')) {
         if (!await storage.getAssetBlob(item.custom?.artworkId)) throw Error('buyCartPrintReview');
       }
-      if (submittedMethod!=='cod') {
+      if (!live && submittedMethod!=='cod') {
         submittedReceipt.id ||= (await storage.storeOriginalAsset(submittedReceipt.file,{name:submittedReceipt.name,purpose:'demo-receipt'})).id;
         const stored=await storage.getAssetBlob(submittedReceipt.id);
         if (!stored || stored.size!==submittedReceipt.file.size) throw Error('buyReceiptRequired');
       }
-      const order=await storage.createCheckoutOrder(key,currentOrders=>{
+      const order=live?await submitLiveOrder({key,customer:guest.customer,items,total:revised.total,payment:submittedMethod,
+        reference:submittedReference},submittedReceipt?.file):await storage.createCheckoutOrder(key,currentOrders=>{
         let latestCart;
         try {latestCart=JSON.parse(localStorage.getItem('stickify21_cart') || '[]');} catch {throw Error('buyCartChanged');}
         if (cartIdentity(latestCart)!==identity) throw Error('buyCartChanged');
@@ -332,7 +337,7 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
             receiptId:submittedMethod==='cod'?null:submittedReceipt?.id,
             reference:submittedMethod==='cod'?'':submittedReference}});
       });
-      confirmed={id:order.id,key};
+      confirmed=live?{order}:{id:order.id,key};
       setSession(confirmationKey,confirmed);
       orders=[order,...orders.filter(item=>item.id!==order.id)];
       let latest;
@@ -346,7 +351,7 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
       notice='';
       location.hash='#/confirmation';
     } catch(error) {
-      const problems=['buyCartChanged','buyReviewChanged','buyCartPrintReview','buyReceiptRequired'];
+      const problems=['buyCartChanged','buyReviewChanged','buyCartPrintReview','buyReceiptRequired','buyLiveClosed','buyLiveRateLimited','studioPaymentInvalid'];
       notice=problems.includes(error.message)?error.message:'buySaveError';
     } finally {
       submitting=false;
@@ -433,11 +438,12 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
       return;
     }
     let order;
-    try {order=matchGuestOrder(await storage.getOrders(),data.get('tracking-id'),data.get('tracking-phone'));}
+    try {order=live?await trackLiveOrder(data.get('tracking-id'),data.get('tracking-phone')):
+      matchGuestOrder(await storage.getOrders(),data.get('tracking-id'),data.get('tracking-phone'));}
     catch {}
     if (!form.isConnected) return;
     if (!order) {error.textContent=t('buyTrackFailure');return;}
-    result.innerHTML=publicOrder(safeTrackingView(order))
+    result.innerHTML=publicOrder(live?order:safeTrackingView(order))
       +'<a class="foundation-button" href="'+supportNumber(getSettings()).href+'" target="_blank" rel="noopener noreferrer">'+t('buyHelp')+'</a>';
   });
 

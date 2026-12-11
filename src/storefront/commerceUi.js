@@ -23,7 +23,7 @@ export function deliveryOptions(value,settings) {
     const group=rule?.group || '';
     const label=translateGovernorate(governorate.nameAr) + (rule?.available===false ? ' · '+t('storeUnavailable'):'');
     const options=groups.get(group) || [];
-    options.push(option(governorate.id,label,value));
+    options.push(option(governorate.id,label,value,typeof settings.acceptingOrders==='boolean' && rule?.available===false));
     groups.set(group,options);
   }
   return pickPrompt()+[...groups].map(([group,rows])=>group?'<optgroup label="'+text(group)+'">'+rows.join('')+'</optgroup>':rows.join('')).join('');

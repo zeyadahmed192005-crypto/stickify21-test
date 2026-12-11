@@ -4,6 +4,8 @@
  * UI never touches localStorage or IndexedDB directly.
  */
 import { LocalAdapter } from './localAdapter.js';
+import { isLiveStore, liveStoreSettings } from './liveStore.js';
+import { SEED_CATEGORIES, SEED_PRODUCTS } from './seed.js';
 
 /**
  * Storage Interface Specification
@@ -26,6 +28,7 @@ class StorageService {
 
   // Products
   async getProducts() {
+    if (isLiveStore()) return structuredClone(SEED_PRODUCTS);
     await this.init();
     return this.adapter.getProducts();
   }
@@ -45,6 +48,7 @@ class StorageService {
 
   // Orders
   async getOrders() {
+    if (isLiveStore()) return [];
     await this.init();
     return this.adapter.getOrders();
   }
@@ -75,6 +79,7 @@ class StorageService {
 
   // Categories
   async getCategories() {
+    if (isLiveStore()) return structuredClone(SEED_CATEGORIES);
     await this.init();
     return this.adapter.getCategories();
   }
@@ -89,6 +94,7 @@ class StorageService {
 
   // Coupons
   async getCoupons() {
+    if (isLiveStore()) return [];
     await this.init();
     return this.adapter.getCoupons();
   }
@@ -103,6 +109,7 @@ class StorageService {
 
   // Settings
   async getSettings() {
+    if (isLiveStore()) return liveStoreSettings();
     await this.init();
     return this.adapter.getSettings();
   }
@@ -190,6 +197,7 @@ class StorageService {
 
   // Custom Print Requests (R14)
   async getCustomPrintRequests() {
+    if (isLiveStore()) return [];
     await this.init();
     return this.adapter.getCustomPrintRequests();
   }
@@ -204,6 +212,7 @@ class StorageService {
 
   // Showcase
   async getShowcase() {
+    if (isLiveStore()) return [];
     await this.init();
     return this.adapter.getShowcase();
   }
