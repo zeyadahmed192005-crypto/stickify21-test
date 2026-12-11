@@ -134,6 +134,7 @@ export const EN = {
   buyStatusCancelled: "Cancelled",
   buyPaymentPending: "Pending payment",
   buyPaymentProof: "Awaiting proof",
+  buyPaymentNotConfirmed: "Payment was not confirmed",
   buyPaymentReview: "Under manual review",
   buyPaymentPaid: "Paid",
   buyPaymentRefunded: "Refunded",

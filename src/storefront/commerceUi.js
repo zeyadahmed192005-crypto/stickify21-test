@@ -9,7 +9,7 @@ import { cutLabel, finishLabel, moneyMinor, option, paymentLabel, pickPrompt, si
 const text = escapeHtml;
 const orderLabels={pending:'buyStatusPending',confirmed:'buyStatusConfirmed',preparing:'buyStatusPreparing',
   shipped:'buyStatusShipped',delivered:'buyStatusDelivered',cancelled:'buyStatusCancelled'};
-const payLabels={pending:'buyPaymentPending',awaiting_proof:'buyPaymentProof',under_review:'buyPaymentReview',
+const payLabels={pending:'buyPaymentPending',awaiting_proof:'buyPaymentProof',under_review:'buyPaymentReview',not_confirmed:'buyPaymentNotConfirmed',
   paid:'buyPaymentPaid',refunded:'buyPaymentRefunded',rejected:'buyPaymentRejected',uncollected:'buyPaymentUncollected'};
 
 export function lineName(item) {

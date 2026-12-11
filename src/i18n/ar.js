@@ -134,6 +134,7 @@ export const AR = {
   buyStatusCancelled: "ملغي",
   buyPaymentPending: "في انتظار الدفع",
   buyPaymentProof: "في انتظار الإيصال",
+  buyPaymentNotConfirmed: "الدفع لم يتأكد",
   buyPaymentReview: "قيد المراجعة اليدوية",
   buyPaymentNoRefundRecorded: "تم تأكيد الدفع · لم يُسجّل رد المبلغ",
   buyPaymentRefunded: "تم رد المبلغ",

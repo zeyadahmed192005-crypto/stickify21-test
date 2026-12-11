@@ -114,7 +114,7 @@ test('payment configuration and guest form validate without inventing transfer a
   assert.equal(validateGuest({name:'Demo Guest',phone:'123',destination:'cairo',city:'',address:'Demo Street 123'}).errors.city,'buyCityRequired');
 });
 
-test('tracking explains a cancelled verified payment without changing unpaid or active orders',()=>{
+test('tracking explains a cancelled verified payment and distinguishes unconfirmed transfers from active reviews',()=>{
   const order={id:'S21-ABC',date:'2026-12-08',status:'cancelled',paymentMethod:'instapay',total:95,
     trackingNumber:'TEST-TRACKING',paymentDetails:{status:'verified'}};
   assert.match(publicOrder(safeTrackingView(order)),/Payment confirmed · No refund recorded/);
@@ -125,7 +125,13 @@ test('tracking explains a cancelled verified payment without changing unpaid or 
   assert.doesNotMatch(refunded,/PRIVATE-REFUND-REFERENCE|TEST-TRACKING/);
   delete order.refund;
   order.paymentDetails={status:'under_review'};
-  assert.match(publicOrder(safeTrackingView(order)),/Under manual review/);
+  for (const method of ['instapay','vodafone_cash']) {
+    const transfer={...order,paymentMethod:method};
+    assert.equal(safeTrackingView(transfer).paymentStatus,'not_confirmed');
+    assert.match(publicOrder(safeTrackingView(transfer)),/Payment was not confirmed/);
+    assert.match(publicOrder(safeTrackingView({...transfer,status:'pending'})),/Under manual review/);
+  }
+  assert.equal(safeTrackingView({...order,paymentMethod:'cod'}).paymentStatus,'uncollected');
   order.status='shipped';
   order.paymentDetails={status:'verified'};
   const shipped=publicOrder(safeTrackingView(order));

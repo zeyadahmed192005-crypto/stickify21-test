@@ -169,7 +169,9 @@ export function safeTrackingView(order) {
   const status=order.payment?.status || order.paymentDetails?.status;
   const rejected=['rejected','failed'].includes(status);
   const paid=!rejected && (order.paymentVerified===true || order.payment?.verified===true || status==='paid' || status==='verified');
+  const cancelledTransfer=order.status==='cancelled' && ['instapay','vodafone_cash'].includes(method);
   const paymentStatus=paid?'paid':rejected?'rejected':method==='cod'?'uncollected'
+    : cancelledTransfer?'not_confirmed'
     : ['under_review','proof_received'].includes(status) || order.paymentDetails?.proofAttached?'under_review'
     : status==='pending'?'pending':'awaiting_proof';
   const refunded=order.status==='cancelled' && paid && Boolean(order.refund);
