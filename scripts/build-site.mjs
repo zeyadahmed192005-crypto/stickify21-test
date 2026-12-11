@@ -206,9 +206,11 @@ function pageBody(html,lang,path,product,category) {
   if (product) {
     const price=startingPrice(product);
     const description=(lang==='ar' ? product.descAr : product.descEn) || '';
-    container.innerHTML='<div class="public-about"><div><h1>'+h(productName(product))+'</h1><p>'+h(description)+'</p>'+
+    container.innerHTML='<div class="public-about product-page-fallback"><div class="card-plate">'+
+      artwork(product,{eager:true,sizes:'(max-width: 767px) calc(100vw - 34px), 50vw'})+
+      '</div><div><h1>'+h(productName(product))+'</h1><p>'+h(description)+'</p>'+
       (price!==null?'<p>'+h(t('storePriceFrom')+' '+catalogMoney(price))+'</p>':'')+
-      '<a href="#/catalog">'+h(t('navCatalog'))+'</a></div><div class="card-plate">'+artwork(product,{eager:true})+'</div></div>';
+      '<a href="#/catalog">'+h(t('navCatalog'))+'</a></div></div>';
   }
   if (!container.innerHTML) {
     const title=t(titleKeys[path] || 'storeNotFound');

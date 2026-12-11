@@ -72,3 +72,7 @@ In the first 20 catalog cards, the browser fetched eight unique raster URLs (oth
 Lighthouse reported zero estimated image delivery savings on the four tested pages. Total CLS is still nonzero, including a small shift in the pre-rendered product image area. Images have intrinsic dimensions and the product artwork box has a fixed aspect ratio. A zero-CLS claim is not supported by these runs.
 
 The six built-storefront Playwright checks, twelve mobile checkout and collection regressions, and 34 Node tests passed. The production Worker also passed a Wrangler dry run. The existing PNG-export placement test passed on the developer shell. A separate test of the built Preview Studio loaded the optimized mockup and exported a valid PNG without a PNG image request. The 390px homepage and 1440px catalog were visually inspected. The hosted storefront was used only as the measurement baseline.
+
+## Product artwork follow-up
+
+The Arabic mobile product fallback places its artwork ahead of the copy, matching the interactive product dialog. The desktop layout keeps the previous order. Both reserve a square box before the image loads. With fonts and the image deliberately delayed, the artwork box stayed at 356 × 356 CSS pixels at 390px and 679 × 679 at 1440px, with identical positions before and after loading. The preview build's local mobile Lighthouse product score was 100, with total CLS 0.028. The recorded shifts affected text and the header rather than the product image. The browser regression in tests/storefront-audit.browser.js checks the delayed mobile case.

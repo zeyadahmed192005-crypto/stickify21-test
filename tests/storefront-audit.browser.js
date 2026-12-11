@@ -91,3 +91,24 @@ test('the language switch works before the storefront module loads',async({page}
   await expect(page).toHaveURL(/\/en\/#categories-section$/);
   await expect(page.locator('html')).toHaveAttribute('lang','en');
 });
+
+test('product artwork holds its space while images and fonts load',async({page})=>{
+  await page.setViewportSize({width:390,height:844});
+  await page.route('**/app.js',route=>route.abort());
+  let release;
+  const hold=new Promise(resolve=>{release=resolve;});
+  const delay=async route=>{await hold;await route.continue();};
+  await page.route(/\/assets\/optimized\/ANM-15-[a-f0-9]+-\d+\.(?:avif|webp)$/,delay);
+  await page.route('**/*.woff2',delay);
+  try{
+    await page.goto('/ar/product/ANM-15',{waitUntil:'domcontentloaded'});
+    const image=page.locator('#prerendered-route .product-page-fallback img');
+    await expect(image).toBeVisible();
+    expect(await image.evaluate(img=>img.naturalWidth)).toBe(0);
+    const initial=await image.boundingBox();
+    release();
+    await expect.poll(()=>image.evaluate(img=>img.naturalWidth)).toBeGreaterThan(0);
+    await page.evaluate(()=>document.fonts.ready);
+    expect(await image.boundingBox()).toEqual(initial);
+  }finally{release();}
+});
