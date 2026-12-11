@@ -99,7 +99,7 @@ async function saveMockupPng(backdrop, layers, surface) {
 
 export function createPreviewStudio(root, getProducts, openPurchase) {
   let surface='laptop';
-  let layers={laptop:[],phone:[],bottle:[],notebook:[],book:[]};
+  let layers=[];
   let selectedId=null;
   let history=[];
   let drag;
@@ -110,7 +110,7 @@ export function createPreviewStudio(root, getProducts, openPurchase) {
   let listHtml='';
   let exporting=false;
 
-  const items=()=>layers[surface];
+  const items=()=>layers;
   const selected=()=>items().find(item=>item.id===selectedId) || null;
   const artBounds=new Map();
   const scaleOf=(item,photo=photos[surface])=>item.cm*photo.pxPerCm/photo.w;
@@ -389,10 +389,16 @@ export function createPreviewStudio(root, getProducts, openPurchase) {
     paint();
   });
   root.addEventListener('change',event=>{
-    if (event.target.id==='studio-preview-surface') {
+    if (event.target.id==='studio-preview-surface' && event.target.value!==surface) {
       remember();
+      const [oldLeft,oldTop,oldRight,oldBottom]=photos[surface].region;
       surface=event.target.value;
-      selectedId=items().length?items()[items().length-1].id:null;
+      const [left,top,right,bottom]=photos[surface].region;
+      for (const sticker of layers) {
+        sticker.x=left+(sticker.x-oldLeft)/(oldRight-oldLeft)*(right-left);
+        sticker.y=top+(sticker.y-oldTop)/(oldBottom-oldTop)*(bottom-top);
+        place(sticker);
+      }
       notice='';
       paint();
     }
@@ -430,14 +436,14 @@ export function createPreviewStudio(root, getProducts, openPurchase) {
       case 'remove':
         if (selected()) {
           remember();
-          layers[surface]=items().filter(item=>item.id!==selectedId);
+          layers=items().filter(item=>item.id!==selectedId);
           notice='';
           selectedId=items().length?items()[items().length-1].id:null;
           paint();
         }
         break;
       case 'clear':
-        if (items().length) {remember();layers[surface]=[];selectedId=null;notice='';paint();}
+        if (items().length) {remember();layers=[];selectedId=null;notice='';paint();}
         break;
       case 'download': exportPng();break;
       case 'purchase': {

@@ -10,11 +10,11 @@ const priceConfig={sticker:{'medium:matte':4500,'medium:glossy':5200},bookmark:{
 const publish=(products,categories=[])=>
   publicCatalogProducts(products,categories,priceConfig);
 
-test('the exact variant resolves from product, category, global, then the unchanged legacy item',()=>{
+test('the exact variant resolves from product, category, global, then the demo default',()=>{
   const [row]=publish([{...stock,priceOverrides:{'medium:glossy':5999}}]);
   assert.equal(getProductPriceForSize(row,'medium','glossy'),59.99);
   assert.equal(getProductPriceForSize(row,'medium','matte'),48);
-  assert.equal(getProductPriceForSize(row,'small','matte'),25);
+  assert.equal(getProductPriceForSize(row,'small','matte'),20);
   const [global]=publish([{id:'new',category:'anime',price:null}]);
   assert.equal(getProductPriceForSize(global,'medium','glossy'),52);
   assert.equal(getProductPriceForSize(global,'small','matte'),null);

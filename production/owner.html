@@ -17,6 +17,8 @@
     button{color:var(--ink,#141414);background:var(--paper,#fafafa);cursor:pointer}button.primary{background:#ff5000;border-color:#b63b00;color:#141414;font-weight:700}
     [role=status]{min-height:1.5em;overflow-wrap:anywhere}summary{cursor:pointer;padding-block:.25rem;font-weight:650}
     a{color:var(--accent-text,#923300)}code,.wrap{overflow-wrap:anywhere}.actions{display:flex;gap:.75rem;flex-wrap:wrap;align-items:center}
+    .test-badge{display:inline-block;margin-inline-start:.45rem;padding:.05rem .45rem;border-radius:.35rem;background:#f9e7cb;color:#6b3605;font-size:.875rem}
+    .test-order-action{margin-block-start:.75rem}
   </style>
 </head>
 <body>
@@ -28,8 +30,29 @@
 <main>
   <section id="orders" aria-labelledby="order-heading">
     <h2 id="order-heading">Live orders</h2>
-    <button id="reload-orders" type="button">Refresh orders</button>
+    <form id="order-search" class="actions" role="search" aria-label="Live orders">
+      <label><span>Order number or customer mobile</span><input type="search" name="query" maxlength="50" autocomplete="off" placeholder="Full mobile or last 4 digits" dir="ltr"></label>
+      <button type="submit">Search</button>
+      <button id="clear-order-search" type="button" hidden>Clear search</button>
+    </form>
+    <div class="actions">
+      <label for="order-filter">Filter orders</label>
+      <div><select id="order-filter">
+        <option value="">All orders</option>
+        <option value="review">Transfers awaiting review</option>
+        <option value="refund_due">Cancelled orders awaiting refund</option>
+        <option value="refunded">Refunded orders</option>
+      </select></div>
+      <label><span>Test order visibility</span><select id="test-order-visibility" autocomplete="off">
+        <option value="">Hide test orders</option>
+        <option value="1">Show test orders</option>
+        <option value="only">Test orders only</option>
+      </select></label>
+      <button id="reload-orders" type="button">Refresh orders</button>
+      <button id="export-orders" type="button" disabled>Export CSV</button>
+    </div>
     <p id="order-feedback" role="status"></p>
+    <p id="export-feedback" role="status" hidden></p>
     <div id="order-list"></div>
     <button id="more-orders" type="button" hidden>Load older orders</button>
   </section>
@@ -72,8 +95,17 @@ const settingsFeedback=document.querySelector('#settings-feedback');
 const rates=document.querySelector('#shipping-rates');
 const more=document.querySelector('#more-orders');
 const reload=document.querySelector('#reload-orders');
+const exportButton=document.querySelector('#export-orders');
+const exportFeedback=document.querySelector('#export-feedback');
+const filter=document.querySelector('#order-filter');
+const orderSearch=document.querySelector('#order-search');
+const searchInput=orderSearch.elements.query;
+const clearSearch=document.querySelector('#clear-order-search');
+const filterLabels=Array.from(filter.options,option=>option.textContent);
+const testVisibility=document.querySelector('#test-order-visibility');
+testVisibility.value='';
 const currency=new Intl.NumberFormat('en-EG',{style:'currency',currency:'EGP'});
-let governorates=[],transitions={},revision=0,cursor=null;
+let governorates=[],transitions={},revision=0,cursor=null,orderLoad=0,countLoad=0,query='';
 
 async function call(path,method='GET',input) {
   const response=await fetch(api+path,{method,cache:'no-store',
@@ -107,15 +139,32 @@ function itemMarkup(line) {
     +(line.sizeKey?' · '+text(line.sizeKey)+' / '+text(line.finish):'')
     +(line.items?.length?'<ul>'+line.items.map(itemMarkup).join('')+'</ul>':'')+'</li>';
 }
+function refundMarkup(order,id) {
+  if (order.status!=='cancelled' || !order.paymentVerified) return '';
+  if (order.refund) return `<dl><dt>Manual refund recorded</dt>
+    <dd><time datetime="${text(order.refund.date)}">${text(order.refund.date)}</time> · Reference: <bdi>${text(order.refund.reference)}</bdi></dd></dl>`;
+  return `<form data-order-id="${id}" data-refund-form>
+    <fieldset>
+      <legend>Manual refund</legend>
+      <p>Record the refund after returning the money outside the store.</p>
+      <div class="grid">
+        <label><span>Refund date</span><input name="date" type="date" required></label>
+        <label><span>Refund reference</span><input name="reference" maxlength="100" required></label>
+      </div>
+      <p role="status"></p><button type="submit">Record refund</button>
+    </fieldset>
+  </form>`;
+}
 function orderMarkup(order) {
   const id=text(order.id);
+  const isTest=order.testOrder===true;
   const method={instapay:'InstaPay',vodafone_cash:'Vodafone Cash',cod:'Cash on delivery'}[order.paymentMethod];
   const customer=order.customer;
   const proof=order.paymentDetails?.proofAttached;
   const availablePayments=order.paymentVerified?[]:
     (order.paymentMethod==='cod'?['verified']:['verified','rejected']);
   return `<details class="order">
-    <summary>${id} · ${text(currency.format(order.total))} · ${text(order.status)} · ${text(method)}</summary>
+    <summary>${id} · ${text(currency.format(order.total))} · ${text(order.status)} · ${text(method)}${isTest?' <span class="test-badge">Test</span>':''}</summary>
     <dl><dt>Received</dt><dd>${text(new Date(order.date).toLocaleString('en-EG',{timeZone:'Africa/Cairo'}))}</dd>
     <dt>Delivery information</dt><dd class="wrap">${[customer.name,customer.phone,customer.governorate,customer.city,customer.address,customer.landmark,customer.notes].filter(Boolean).map(text).join(' · ')}</dd>
     <dt>Payment</dt><dd>${text(method)} · ${text(order.paymentDetails.status.replaceAll('_',' '))}
@@ -132,21 +181,156 @@ function orderMarkup(order) {
         <label><span>Tracking number</span><input name="trackingNumber" maxlength="100" value="${text(order.trackingNumber||'')}"></label>
       </div>
       <p role="status"></p><button type="submit">Save order</button>
+    </form>${refundMarkup(order,id)}
+    <form class="test-order-action" data-order-id="${id}" data-test-order-form>
+      <input type="hidden" name="testOrder" value="${!isTest}">
+      <button type="submit">${isTest?'Remove Test label':'Mark as Test'}</button>
+      <span role="status"></span>
     </form></details>`;
 }
-async function loadOrders(append=false) {
+function renderOrderCounts(counts) {
+  for (const [index,option] of Array.from(filter.options).entries()) {
+    const count=counts?.[option.value||'all'];
+    option.textContent=filterLabels[index]+' ('+(count??'…')+')';
+  }
+}
+async function loadOrderCounts() {
+  const request=++countLoad;
+  const params=new URLSearchParams({include_test:testVisibility.value});
+  if (query) params.set('q',query);
+  const totals={all:0,review:0,refund_due:0,refunded:0};
+  renderOrderCounts();
+  try {
+    let before;
+    do {
+      if (before) params.set('before',before);
+      const data=await call('order-counts?'+params);
+      if (request!==countLoad) return;
+      for (const key of Object.keys(totals)) totals[key]+=data.counts[key];
+      before=data.before;
+    } while (before);
+    renderOrderCounts(totals);
+  } catch {
+    if (request===countLoad) {
+      for (const [index,option] of Array.from(filter.options).entries()) option.textContent=filterLabels[index];
+    }
+  }
+}
+function orderListParams() {
+  const params=new URLSearchParams();
+  if (filter.value) params.set('filter',filter.value);
+  if (testVisibility.value) params.set('include_test',testVisibility.value);
+  if (query) params.set('q',query);
+  return params;
+}
+const orderPage=params=>call('orders'+(params.size?'?'+params:''));
+
+function csvRow(values) {
+  return values.map(value=>{
+    let cell=String(value??'');
+    // Keep customer-entered text from becoming a spreadsheet formula.
+    if (typeof value==='string' && (/^\s*[=+@-]/.test(cell) || /^[\t\r\n]/.test(cell))) cell="'"+cell;
+    return '"'+cell.replaceAll('"','""')+'"';
+  }).join(',')+'\r\n';
+}
+
+const cairoExportClock=new Intl.DateTimeFormat('sv-SE',{
+  timeZone:'Africa/Cairo',year:'numeric',month:'2-digit',day:'2-digit',
+  hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23',
+});
+let lastExportSecond='';
+const exportNamesThisSecond=new Map();
+
+function exportFilename(params,date) {
+  const filters={review:'transfers-awaiting-review',refund_due:'cancelled-orders-awaiting-refund',refunded:'refunded-orders'};
+  const modes={'1':'show-test-orders',only:'test-orders-only'};
+  const filterName=filters[params.get('filter')]??'all-orders';
+  const modeName=modes[params.get('include_test')]??'hide-test-orders';
+  const timestamp=cairoExportClock.format(date).replace(/\s+/,'_').replaceAll(':','-');
+  if (timestamp!==lastExportSecond) {
+    lastExportSecond=timestamp;
+    exportNamesThisSecond.clear();
+  }
+  const name=`stickify21-orders-${filterName}-${modeName}-${timestamp}`;
+  const sequence=(exportNamesThisSecond.get(name)??0)+1;
+  exportNamesThisSecond.set(name,sequence);
+  return `${name}${sequence>1?`-${sequence}`:''}.csv`;
+}
+
+async function exportOrders() {
+  const params=orderListParams();
+  const startedAt=new Date();
+  const parts=['\uFEFF',csvRow(['Order number','Order date','Order status','Test order','Customer name',
+    'Customer mobile','Governorate','City or area','Address','Payment method','Payment status',
+    'Shipping (EGP)','Total (EGP)','Courier','Tracking number'])];
+  exportButton.disabled=true;
+  exportFeedback.hidden=false;
+  exportFeedback.textContent='Preparing CSV…';
+  try {
+    let before,count=0;
+    do {
+      if (before) params.set('before',before);
+      const data=await orderPage(params);
+      for (const order of data.orders) {
+        const customer=order.customer??{};
+        parts.push(csvRow([order.id,order.date,order.status,order.testOrder?'Yes':'No',customer.name,
+          customer.phone,customer.governorate,customer.city,customer.address,order.paymentMethod,
+          order.refund?'refunded':order.paymentDetails?.status,order.shippingCost,order.total,
+          order.courier,order.trackingNumber]));
+        count++;
+      }
+      before=data.before;
+    } while (before);
+    if (!count) {
+      exportFeedback.textContent='No matching orders to export.';
+      return;
+    }
+    const url=URL.createObjectURL(new Blob(parts,{type:'text/csv;charset=utf-8'}));
+    const link=document.createElement('a');
+    link.href=url;
+    link.download=exportFilename(params,startedAt);
+    document.body.append(link);
+    link.click();
+    link.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),60000);
+    exportFeedback.textContent=count+(count===1?' order exported.':' orders exported.');
+  } catch(error){exportFeedback.textContent=error.message;}
+  finally{exportButton.disabled=false;}
+}
+
+async function loadOrders(append=false,message='') {
+  const request=++orderLoad;
+  const params=orderListParams();
+  if (append && cursor) params.set('before',cursor);
+  if (!append) {
+    cursor=null;
+    more.hidden=true;
+    orderList.replaceChildren();
+  }
   reload.disabled=more.disabled=true;
   orderFeedback.textContent='Loading orders…';
   try {
-    const data=await call('orders'+(append&&cursor?'?before='+encodeURIComponent(cursor):''));
-    if (!append) orderList.replaceChildren();
+    let data;
+    do {
+      data=await orderPage(params);
+      if (request!==orderLoad) return;
+      if (data.before) params.set('before',data.before);
+    } while (query && !data.orders.length && data.before);
     orderList.insertAdjacentHTML('beforeend',data.orders.map(orderMarkup).join(''));
     cursor=data.before;
     more.hidden=!cursor;
-    orderFeedback.textContent=orderList.childElementCount
-      ?orderList.childElementCount+' live orders shown.':'No live orders yet.';
-  } catch(error){orderFeedback.textContent=error.message;}
-  finally {reload.disabled=more.disabled=false;}
+    if (orderList.childElementCount) {
+      const count=orderList.childElementCount;
+      orderFeedback.textContent=message+count+(count===1?' live order shown.':' live orders shown.');
+    } else if (query) {
+      orderFeedback.textContent=message+'No orders match your search and filters.';
+    } else if (cursor || filter.value || testVisibility.value==='only') {
+      orderFeedback.textContent=message+(cursor?'No matches in the orders checked so far.':'No orders match this filter.');
+    } else {
+      orderFeedback.textContent=message+'No orders to show.';
+    }
+  } catch(error){if (request===orderLoad) orderFeedback.textContent=message+error.message;}
+  finally {if (request===orderLoad) reload.disabled=more.disabled=false;}
 }
 form.addEventListener('submit',async event=>{
   event.preventDefault();
@@ -168,31 +352,61 @@ orderList.addEventListener('submit',async event=>{
   const edit=event.target;
   const input=Object.fromEntries(new FormData(edit));
   if(!input.payment) delete input.payment;
+  const recordingRefund=edit.hasAttribute('data-refund-form');
+  const editingTestLabel=edit.hasAttribute('data-test-order-form');
+  if (editingTestLabel) input.testOrder=input.testOrder==='true';
   const status=edit.querySelector('[role=status]');
   const submit=edit.querySelector('button[type=submit]');
   submit.disabled=true;
   status.textContent='Saving…';
   try {
-    const order=await call('orders/'+encodeURIComponent(edit.dataset.orderId),'PATCH',input);
+    const order=await call('orders/'+encodeURIComponent(edit.dataset.orderId),'PATCH',recordingRefund?{refund:input}:input);
+    void loadOrderCounts();
+    const message=editingTestLabel ? (order.testOrder?'Order marked as Test.':'Test label removed.')
+      : recordingRefund?'Refund recorded.':'Order saved.';
+    if (filter.value || (editingTestLabel && testVisibility.value!=='1') || !edit.isConnected) {
+      await loadOrders(false,message+' ');
+      (editingTestLabel?testVisibility:filter).focus();
+      return;
+    }
     const details=edit.closest('details');
     details.insertAdjacentHTML('beforebegin',orderMarkup(order));
     const updated=details.previousElementSibling;
     updated.open=true;
-    updated.querySelector('[role=status]').textContent='Order saved.';
+    updated.querySelector('[role=status]').textContent=message;
     updated.querySelector('summary').focus();
     details.remove();
   } catch(error){status.textContent=error.message;}
   finally{submit.disabled=false;}
 });
-reload.addEventListener('click',()=>loadOrders());
+function refreshOrders() {
+  return Promise.all([loadOrders(),loadOrderCounts()]);
+}
+orderSearch.addEventListener('submit',event=>{
+  event.preventDefault();
+  query=searchInput.value.trim();
+  clearSearch.hidden=!query;
+  void refreshOrders();
+});
+clearSearch.addEventListener('click',()=>{
+  searchInput.value=query='';
+  clearSearch.hidden=true;
+  searchInput.focus();
+  void refreshOrders();
+});
+reload.addEventListener('click',refreshOrders);
+exportButton.addEventListener('click',exportOrders);
 more.addEventListener('click',()=>loadOrders(true));
+filter.addEventListener('change',()=>loadOrders());
+testVisibility.addEventListener('change',refreshOrders);
 try {
   const settings=await call('settings');
   governorates=settings.governorates;
   transitions=settings.transitions;
   renderSettings(settings);
   fields.disabled=false;
-  await loadOrders();
+  exportButton.disabled=false;
+  await refreshOrders();
 } catch(error){settingsFeedback.textContent=orderFeedback.textContent=error.message;}
 </script>
 </body>

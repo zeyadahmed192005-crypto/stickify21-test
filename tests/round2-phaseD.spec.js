@@ -10,7 +10,7 @@ test.describe('Round 2 - Phase D: Visual Mockups & Showcase (R5, R6, R7, R8, A4)
     expect(options).toEqual(['laptop','phone','bottle','notebook','book']);
   });
 
-  test('R6 & R7: Preview size and rotation are retained on their own surfaces', async ({ page }) => {
+  test('R6 & R7: Preview stickers retain size and rotation when switching surfaces', async ({ page }) => {
     await page.goto('/#/preview');
     await page.locator('[data-preview-product=stk-anm-15]').click();
     const artwork = page.locator('#studio-placed-sticker');
@@ -20,8 +20,9 @@ test.describe('Round 2 - Phase D: Visual Mockups & Showcase (R5, R6, R7, R8, A4)
     await page.locator('#studio-preview-rotate').press('ArrowRight');
     await page.locator('#studio-preview-surface').selectOption('bottle');
     await expect(page.locator('#studio-preview-board')).toHaveAttribute('data-surface','bottle');
-    await expect(artwork).toHaveCount(0);
-    await expect(page.locator('[data-preview-size="10"]')).toBeDisabled();
+    await expect(artwork.locator('img')).toBeVisible();
+    await expect(page.locator('[data-preview-size="10"]')).toHaveAttribute('aria-pressed','true');
+    await expect(page.locator('#studio-rotation-value')).toHaveText('1°');
     await page.locator('[data-preview-action=undo]').click();
     await expect(page.locator('#studio-preview-board')).toHaveAttribute('data-surface','laptop');
     await expect(page.locator('#studio-rotation-value')).toHaveText('1°');

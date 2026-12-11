@@ -21,7 +21,7 @@ import { getIcon } from './src/utils/icons.js';
 import { FEATURED_SKUS, catalogHref, filterCatalog, finishesFor, hasCatalogPrice, parseCatalogRoute, sizesFor, startingPrice, storefrontCollections } from './src/storefront/catalog.js';
 import { artwork, card, catalogMoney, productName } from './src/storefront/cards.js';
 import { createBundleStudio } from './src/storefront/bundleStudio.js';
-import { createPrintStudio } from './src/storefront/printStudio.js';
+import { renderPrintQuote } from './src/storefront/printQuote.js';
 import { createPreviewStudio, showSizeGuide } from './src/storefront/previewStudio.js';
 import { cutLabel, paymentLabel } from './src/storefront/studioUi.js';
 
@@ -532,9 +532,11 @@ export function addToCart(productId) {
 
   // Deterministic cart line key (Fixes Bug 10)
   if (price === null) { showToast(t('storePriceMissing'),'warning'); return; }
-  const lineKey = generateCartLineKey({ productId: product.id, sizeKey })+':'+finishKey;
-
-  const existingIndex = state.cart.findIndex(item => item.id === lineKey);
+  const baseKey = generateCartLineKey({ productId: product.id, sizeKey })+':'+finishKey;
+  const last = state.cart.at(-1);
+  const existingIndex = last && !last.preview && last.productId===productId
+    && last.sizeKey===sizeKey && last.finish===finishKey ? state.cart.length-1 : -1;
+  const lineKey = state.cart.some(item=>item.id===baseKey)?baseKey+':'+generateIdempotencyKey():baseKey;
 
   if (existingIndex > -1) {
     state.cart[existingIndex].quantity += 1;
@@ -616,7 +618,6 @@ function replaceCart(next) {
 // DEDICATED PRODUCT WORKSPACES
 // ==========================================
 let bundleStudio;
-let printStudio;
 let previewStudio;
 
 function commitStudioCart(line, editingId) {
@@ -635,7 +636,6 @@ function setupStudios() {
     notify:showToast,
   });
   bundleStudio=createBundleStudio(document.getElementById('pack-builder-section'),()=>state.products,commitStudioCart);
-  printStudio=createPrintStudio(document.getElementById('custom-order'),()=>state.settings,commitStudioCart);
   previewStudio=createPreviewStudio(document.getElementById('mockup-studio-section'),()=>state.products,placement=>{
     state.previewPurchase=placement;
     state.productOpener=document.querySelector('[data-preview-action=purchase]');
@@ -654,7 +654,7 @@ function setupStudios() {
 
 function renderStudio(feature) {
   if (feature==='#pack-builder-section') bundleStudio.show();
-  if (feature==='#custom-order') printStudio.show();
+  if (feature==='#custom-order') renderPrintQuote(document.getElementById('custom-order'),state.settings);
   if (feature==='#mockup-studio-section') previewStudio.show();
   if (feature==='#size-guide-page') showSizeGuide(document.getElementById('size-guide-page'),state.products);
 }
@@ -791,13 +791,17 @@ export function addProductDetailToCart() {
   const existingEdit=editCartItem?.productId===product.id ? editCartItem : null;
   const baseKey=generateCartLineKey({productId:product.id,sizeKey});
   const preview=existingEdit?.preview || (state.previewPurchase?.productId===product.id?state.previewPurchase:null);
-  const lineKey=existingEdit?.id || (preview?baseKey+':preview:'+generateIdempotencyKey():baseKey+':'+finishKey);
+  const variantKey=baseKey+':'+finishKey;
+  const lineKey=existingEdit?.id || (preview?baseKey+':preview:'+generateIdempotencyKey()
+    :state.cart.some(item=>item.id===variantKey)?variantKey+':'+generateIdempotencyKey():variantKey);
+  const last=state.cart.at(-1);
   const existingIndex=existingEdit ? state.cart.findIndex(item=>item.id===existingEdit.id)
-    : preview ? -1 : state.cart.findIndex(item=>!item.preview && item.productId===product.id && item.sizeKey===sizeKey && item.finish===finishKey);
+    : !preview && last && !last.preview && last.productId===product.id && last.sizeKey===sizeKey && last.finish===finishKey
+      ? state.cart.length-1 : -1;
   if (existingEdit && existingIndex<0) {showToast(t('buyCartChanged'),'warning');return;}
   const finalQuantity=existingEdit||existingIndex<0 ? qty : state.cart[existingIndex].quantity+qty;
   if (!checkProductStock(product,finalQuantity).available || finalQuantity>99) {showToast(t('buyCartUnavailable'),'warning');return;}
-  const line={id:lineKey,productId:product.id,category:product.category,sku:product.sku || 'S21',
+  const line={id:existingIndex>=0?state.cart[existingIndex].id:lineKey,productId:product.id,category:product.category,sku:product.sku || 'S21',
     nameAr:product.nameAr,nameEn:product.nameEn||product.name,name:product.name,type:isBookmark?'bookmark':'sticker',
     size:`${sizeLabel} (${finishLabel})`,sizeKey,finish:finishKey,price:unitPrice,quantity:finalQuantity,
     image:product.image,svg:product.svg,...(preview?{preview}:{})};

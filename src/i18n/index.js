@@ -78,10 +78,11 @@ function applyDocumentDirection(lang) {
  * Missing key falls back to Arabic and warns in dev console.
  * @param {string} key
  * @param {Record<string, any>} [params={}]
+ * @param {string} [lang] - Language to use for this translation.
  * @returns {string}
  */
-export function t(key, params = {}) {
-  const dict = DICTIONARIES[currentLang] || AR;
+export function t(key, params = {}, lang = currentLang) {
+  const dict = DICTIONARIES[lang] || AR;
   let str = dict[key];
 
   if (str === undefined) {
@@ -89,7 +90,7 @@ export function t(key, params = {}) {
     str = AR[key];
     if (str === undefined) {
       if (typeof console !== 'undefined' && console.warn) {
-        console.warn(`[i18n] Missing translation key: "${key}" in language "${currentLang}"`);
+        console.warn(`[i18n] Missing translation key: "${key}" in language "${lang}"`);
       }
       return key;
     }

@@ -15,8 +15,9 @@ export function submitLiveOrder(order,receipt) {
   const data=new FormData();
   data.set('order',JSON.stringify({
     ...order,
-    items:order.items.map(({type,productId,quantity,sizeKey,finish,packSize,items})=>({
+    items:order.items.map(({type,productId,quantity,sizeKey,finish,packSize,items,preview})=>({
       type,productId,quantity,sizeKey,finish,packSize,
+      ...(preview?{previewPlaced:true}:{}),
       ...(type==='pack'&&Array.isArray(items)?{items:items.map(part=>({
         productId:part.productId,sizeKey:part.sizeKey,finish:part.finish,
       }))}:{}),

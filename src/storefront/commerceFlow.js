@@ -6,8 +6,9 @@ import { generateOrderId, generateIdempotencyKey } from '../utils/ids.js';
 import { validateFile, UPLOAD_POLICIES } from '../utils/fileValidation.js';
 import { validateEgyptianPhone } from '../domain/validation.js';
 import { cartWarnings, checkoutQuote, matchGuestOrder, orderSnapshot, paymentOptions, safeTrackingView, validateGuest } from '../domain/commerce.js';
+import { formatOrderWhatsAppMessage } from '../domain/orders.js';
 import { publicCatalogProducts } from '../domain/pricing.js';
-import { buyHeading, cartLine, deliveryOptions, paymentRadioId, publicOrder, summary } from './commerceUi.js';
+import { autoPackLine, bundleNotice, buyHeading, cartLine, deliveryOptions, paymentRadioId, publicOrder, summary } from './commerceUi.js';
 import { moneyMinor, paymentLabel } from './studioUi.js';
 import { supportNumber } from './publicContent.js';
 
@@ -42,7 +43,7 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
   let coupons=[];
   let orders=[];
   const remembered=getSession(preferenceKey);
-  let code=live?'':remembered?.code || '';
+  let code=remembered?.code || '';
   let destination=remembered?.destination || '';
   const rememberQuote=()=>setSession(preferenceKey,{code,destination});
   let draft={name:'',phone:'',city:'',address:'',landmark:'',notes:'',reference:''};
@@ -52,13 +53,18 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
   let checkingReceipt=false;
   let submitting=false;
   let shownOrder;
+  let shownSnapshot;
   let confirmed;
   let notice='';
   let couponNotice='';
   let attempt;
 
   const quote=()=>checkoutQuote({items:getCart(),code,coupons,orders,settings,destination});
-  const warnings=()=>cartWarnings(getCart(),products,settings);
+  const warnings=()=>{
+    const items=getCart();
+    return cartWarnings(items,products,settings).map((warning,index)=>
+      items[index].type==='custom_print'?{reason:'buyCartPrintReview'}:warning);
+  };
   const methods=()=>live && !settings.acceptingOrders?[]:paymentOptions(settings,getCart());
 
   async function refresh() {
@@ -67,7 +73,7 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
     ]);
     settings=nextSettings;
     products=publicCatalogProducts(catalog,categories,settings.catalogPricing);
-    coupons=nextCoupons;
+    coupons=live?(settings.coupons ?? []):nextCoupons;
     orders=nextOrders;
   }
 
@@ -75,15 +81,30 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
     const items=getCart();
     const q=quote();
     const issues=warnings();
+    const expanded=new Set([...roots.cart.querySelectorAll('[data-auto-pack-id][open]')].map(node=>node.dataset.autoPackId));
+    const controlled=new Set(q.lines.filter(({item})=>!item.autoPack).map(({item})=>item.originalIndex));
+    const lines=q.lines.map(({item})=>{
+      if (!item.autoPack) {
+        const index=item.originalIndex;
+        return cartLine(item,index,issues[index],items[index].quantity);
+      }
+      const editors=[];
+      for (const {originalIndex:index} of item.items) {
+        if (controlled.has(index)) continue;
+        controlled.add(index);
+        editors.push(cartLine(items[index],index,issues[index]));
+      }
+      return autoPackLine(item,editors.join(''));
+    }).join('');
     roots.cart.innerHTML=buyHeading('buyCart','buyCartIntro','<a class="foundation-button" href="#/catalog">'+t('buyBrowse')+'</a>')
       + (!items.length?`<div class="studio-panel buy-empty"><h2>${t('buyEmpty')}</h2><p>${t('buyEmptyHelp')}</p><a class="foundation-button primary" href="#/catalog">${t('buyBrowse')}</a></div>`:`
       <div class="studio-layout buy-layout">
-        <div class="buy-cart-list">${items.map((item,index)=>cartLine(item,index,issues[index])).join('')}</div>
+        <div class="buy-cart-list">${bundleNotice(q)}${lines}</div>
         <aside class="studio-summary buy-summary">
           <label for="cart-destination">${t('buyGovernorate')}
             <select id="cart-destination">${deliveryOptions(destination,settings)}</select>
           </label>
-          ${live?'':`<form id="buy-coupon-form">
+          <form id="buy-coupon-form">
             <label for="coupon-input">${t('buyCoupon')}</label>
             <div class="buy-coupon-row">
               <input id="coupon-input" type="text" dir="ltr" value="${text(code)}" maxlength="40" autocomplete="off">
@@ -91,12 +112,14 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
               ${code?'<button type="button" class="foundation-button" data-buy-remove-code>'+t('studioRemove')+'</button>':''}
             </div>
           </form>
-          <p class="studio-note" id="buy-coupon-feedback" role="status">${couponNotice?t(couponNotice):''}</p>`}
+          <p class="studio-note" id="buy-coupon-feedback" role="status">${couponNotice?t(couponNotice):''}</p>
           ${summary(q)}
           ${issues.some(Boolean)?'<p class="buy-error">'+t('buyCartChanged')+'</p>':''}
+          ${issues.some(issue=>issue?.price!==undefined)?'<button type="button" class="foundation-button" data-buy-all-prices>'+t('buyAcceptAllPrices')+'</button>':''}
           <a class="foundation-button primary" href="#/checkout">${t('buyCheckout')}</a>
         </aside>
       </div>`);
+    roots.cart.querySelectorAll('[data-auto-pack-id]').forEach(node=>{node.open=expanded.has(node.dataset.autoPackId);});
   }
 
   function renderCheckout() {
@@ -175,18 +198,20 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
     const reason=live && !settings.acceptingOrders?'buyLiveClosed':!getCart().length?'buyEmpty':warnings().some(Boolean)?'buyCartChanged':notice;
     section.querySelector('#buy-checkout-notice').textContent=reason?message(reason):'';
     const button=section.querySelector('#checkout-submit-btn');
-    button.disabled=submitting||checkingReceipt||!getCart().length||warnings().some(Boolean)||!account;
+    button.disabled=submitting||checkingReceipt||!getCart().length||q.missingPrice||warnings().some(Boolean)||!account;
     button.textContent=submitting?t(label('buySaving','buyLiveSaving')):t(label('buySubmit','buyLiveSubmit'));
   }
 
   function renderConfirmation() {
     const pointer=confirmed || getSession(confirmationKey);
     const order=pointer && orders.find(entry=>entry.demoCheckout && entry.id===pointer.id && entry.idempotencyKey===pointer.key);
+    shownSnapshot=order;
     shownOrder=live?pointer?.order:order?safeTrackingView(order):null;
     roots.confirmation.innerHTML=shownOrder ? buyHeading(label('buyConfirmation','buyLiveConfirmation'),label('buyOrderIntro','buyLiveOrderIntro'))
       + '<div class="studio-layout buy-result">'+publicOrder(shownOrder,{confirmation:true})+'</div>'
       + `<div class="buy-next-links"><a class="foundation-button primary" href="#/track/${encodeURIComponent(shownOrder.id)}">${t('buyTrackButton')}</a>
-        <a class="foundation-button" href="#/catalog">${t('buyBrowse')}</a></div>`
+        <a class="foundation-button" href="#/catalog">${t('buyBrowse')}</a>
+        ${order?'<button type="button" class="foundation-button" data-buy-copy-whatsapp>'+t('buyCopyWhatsApp')+'</button>':''}</div>`
       : buyHeading('buyConfirmationTitle',label('buyConfirmationUnavailable','buyLiveConfirmationUnavailable'),'<a class="foundation-button" href="#/track">'+t('buyTrackButton')+'</a>');
   }
 
@@ -290,7 +315,7 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
     if (!selected) errors.payment='studioPaymentInvalid';
     else if (method!=='cod' && !receipt) errors.receipt='buyReceiptRequired';
     setErrors(errors);
-    if (Object.keys(errors).length || before.couponReason || warnings().some(Boolean) || !getCart().length) {
+    if (Object.keys(errors).length || before.couponReason || before.missingPrice || warnings().some(Boolean) || !getCart().length) {
       notice='buyCheckFields';
       refreshCheckout();
       return;
@@ -326,13 +351,13 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
         if (!stored || stored.size!==submittedReceipt.file.size) throw Error('buyReceiptRequired');
       }
       const order=live?await submitLiveOrder({key,customer:guest.customer,items,total:revised.total,payment:submittedMethod,
-        reference:submittedReference},submittedReceipt?.file):await storage.createCheckoutOrder(key,currentOrders=>{
+        couponCode:revised.couponCode,reference:submittedReference},submittedReceipt?.file):await storage.createCheckoutOrder(key,currentOrders=>{
         let latestCart;
         try {latestCart=JSON.parse(localStorage.getItem('stickify21_cart') || '[]');} catch {throw Error('buyCartChanged');}
         if (cartIdentity(latestCart)!==identity) throw Error('buyCartChanged');
         const finalQuote=checkoutQuote({items,code:submittedCode,coupons,orders:currentOrders,settings,destination:submittedDestination});
         if (finalQuote.couponReason || finalQuote.shippingReason || finalQuote.total!==before.total) throw Error('buyReviewChanged');
-        return orderSnapshot({id:generateOrderId(currentOrders.map(entry=>entry.id)),key,customer:guest.customer,items,
+        return orderSnapshot({id:generateOrderId(currentOrders.map(entry=>entry.id)),key,customer:guest.customer,
           quote:finalQuote,payment:{id:submittedMethod,
             receiptId:submittedMethod==='cod'?null:submittedReceipt?.id,
             reference:submittedMethod==='cod'?'':submittedReference}});
@@ -378,21 +403,39 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
     if (event.target.closest('[data-buy-remove-code]')) {code='';rememberQuote();couponNotice='buyCouponRemoved';renderCart();return;}
     const button=event.target.closest('button');
     const row=button?.closest('[data-buy-index]');
-    if (!row || !button) return;
-    const index=Number(row.dataset.buyIndex);
+    if (!button) return;
+    const index=Number(row?.dataset.buyIndex);
     const items=getCart();
+    const allPrices=button.hasAttribute('data-buy-all-prices');
+    if (allPrices || button.hasAttribute('data-buy-price')) {
+      const issues=warnings();
+      const next=items.map((line,i)=>{
+        const issue=issues[i];
+        return (allPrices || i===index) && issue?.price!==undefined
+          ? {...line,...issue.bundlePricing,price:issue.price} : line;
+      });
+      if (replaceCart(next)) {
+        if (code) couponNotice=quote().couponReason || 'buyCouponApplied';
+        renderCart();
+        if (allPrices) roots.cart.querySelector('.buy-summary a[href="#/checkout"]')?.focus();
+      } else notify(t('buySaveError'),'error');
+      return;
+    }
     const item=items[index];
     if (!item) return;
     if (button.hasAttribute('data-buy-edit')) {editStandard(item);return;}
-    const warning=warnings()[index];
     const delta=Number(button.dataset.buyQty);
     let next;
     if (button.hasAttribute('data-buy-remove')) next=items.filter((_,i)=>i!==index);
-    if (button.hasAttribute('data-buy-price') && warning?.price!==undefined) next=items.map((line,i)=>i===index?{...line,price:warning.price}:line);
     if (Number.isInteger(delta) && Math.abs(delta)===1) next=items.map((line,i)=>i===index?{...line,quantity:Math.max(1,Math.min(99,line.quantity+delta))}:line);
     if (next && replaceCart(next)) {
       renderCart();
-      if (delta) roots.cart.querySelector('[data-buy-index="'+index+'"] [data-buy-qty="'+delta+'"]')?.focus();
+      if (delta) {
+        const control=roots.cart.querySelector('[data-buy-index="'+index+'"] [data-buy-qty="'+delta+'"]');
+        const pack=control?.closest('details');
+        if (pack) pack.open=true;
+        control?.focus();
+      }
     }
   });
   roots.checkout.addEventListener('input',event=>{
@@ -420,9 +463,13 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
   });
   roots.checkout.addEventListener('submit',event=>{event.preventDefault();submitCheckout();});
   roots.confirmation.addEventListener('click',async event=>{
-    if (!event.target.closest('[data-buy-copy]') || !shownOrder) return;
+    const whatsapp=event.target.closest('[data-buy-copy-whatsapp]');
+    if ((!whatsapp && !event.target.closest('[data-buy-copy]')) || !shownOrder) return;
     const message=roots.confirmation.querySelector('#buy-copy-feedback');
-    try {await navigator.clipboard.writeText(shownOrder.id);message.textContent=t('buyCopied');}
+    try {
+      await navigator.clipboard.writeText(whatsapp?formatOrderWhatsAppMessage(shownSnapshot):shownOrder.id);
+      message.textContent=t(whatsapp?'buyWhatsAppCopied':'buyCopied');
+    }
     catch {message.textContent=t('buyCopyManual');}
   });
   roots.track.addEventListener('submit',async event=>{

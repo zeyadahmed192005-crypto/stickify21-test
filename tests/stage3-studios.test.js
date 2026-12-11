@@ -12,8 +12,8 @@ const job = {width:4,height:5,material:'vinyl',cut:'die-cut',finish:'matte',quan
 test('bundle validates exact counts, explicit variants and duplicates across both discount tiers',()=>{
   const five = Array.from({length:5},()=>pick);
   five[0]={...pick,sizeKey:'large',finish:'glossy'};
-  assert.deepEqual(quoteBundle(five,5,[product]).totals,{base:15000,discount:3000,total:12000});
-  assert.equal(quoteBundle(Array.from({length:10},()=>pick),10,[product]).totals.total,17500);
+  assert.deepEqual(quoteBundle(five,5,[product]).totals,{base:11000,discount:2200,total:8800});
+  assert.equal(quoteBundle(Array.from({length:10},()=>pick),10,[product]).totals.total,14000);
   assert.equal(quoteBundle(five.slice(1),5,[product]).ok,false);
   assert.equal(quoteBundle([...five,pick],5,[product]).ok,false);
   assert.equal(quoteBundle(five,5,[{...product,price:null}]).reason,'studioVariantUnavailable');

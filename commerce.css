@@ -13,6 +13,13 @@
 .buy-item-actions .foundation-button { padding-inline:.6rem; font-size:.84rem; }
 .buy-quantity output { min-inline-size:1.35rem; text-align:center; }
 .buy-line-price { font-size:var(--body-type); white-space:nowrap; }
+.buy-line-price small { display:block; color:var(--subtle); }
+.buy-auto-notice { display:grid; gap:.65rem; justify-items:start; border-inline-start:3px solid var(--brand-orange); }
+.buy-auto-notice label { inline-size:100%; display:grid; gap:.2rem; }
+.buy-auto-notice .foundation-button { min-block-size:44px; }
+.buy-auto-pack { display:grid; gap:.5rem; }
+.buy-auto-pack summary { cursor:pointer; padding-block:.5rem; }
+.buy-auto-pack .buy-cart-item { margin-block:.5rem; }
 .buy-coupon-row { margin-block-start:.3rem; }
 .buy-coupon-row input { flex:1 1 5rem; }
 .buy-page :is(input[type=text],input[type=tel],textarea) {
@@ -23,10 +30,10 @@
 .buy-page :is(input,textarea,select)[aria-invalid=true] { border-color:var(--danger); }
 .buy-error { color:var(--danger); font-size:.875rem; }
 .buy-error:empty,.buy-page [role=status]:empty { display:none; }
-.buy-shipping-progress { appearance:none; inline-size:100%; block-size:.45rem; border:0; border-radius:99px; overflow:hidden; background:var(--raised); }
-.buy-shipping-progress::-webkit-progress-bar { background:var(--raised); }
-.buy-shipping-progress::-webkit-progress-value { background:var(--brand-orange); }
-.buy-shipping-progress::-moz-progress-bar { background:var(--brand-orange); }
+:is(.buy-shipping-progress,.buy-auto-notice progress) { appearance:none; inline-size:100%; block-size:.45rem; border:0; border-radius:99px; overflow:hidden; background:var(--raised); }
+:is(.buy-shipping-progress,.buy-auto-notice progress)::-webkit-progress-bar { background:var(--raised); }
+:is(.buy-shipping-progress,.buy-auto-notice progress)::-webkit-progress-value { background:var(--brand-orange); }
+:is(.buy-shipping-progress,.buy-auto-notice progress)::-moz-progress-bar { background:var(--brand-orange); }
 .buy-fields-grid,.buy-methods { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:var(--space-3); }
 .buy-field-wide { grid-column:1/-1; }
 .buy-methods label { display:flex; align-items:center; gap:.5rem; min-block-size:56px; background:var(--canvas); border:1px solid var(--control-line); padding:.55rem; border-radius:var(--radius); }

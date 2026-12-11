@@ -1,5 +1,5 @@
 import { CONFIG } from '../src/config/config.js';
-import { SEED_CATEGORIES, SEED_PRODUCTS } from '../src/data/seed.js';
+import { SEED_CATEGORIES, SEED_COUPONS, SEED_PRODUCTS } from '../src/data/seed.js';
 import { cartWarnings, checkoutQuote, matchGuestOrder, orderSnapshot, paymentOptions, safeTrackingView, validateGuest } from '../src/domain/commerce.js';
 import { applyStatusTransition, isValidStatusTransition } from '../src/domain/orders.js';
 import { getProductPriceForSize, publicCatalogProducts } from '../src/domain/pricing.js';
@@ -22,6 +22,11 @@ const fail=(error,status=400)=>json({error},status);
 const record=value=>value && typeof value==='object' && !Array.isArray(value);
 const clean=(value,maximum)=>typeof value==='string'?value.trim().slice(0,maximum):'';
 const itemQuantity=value=>Number.isSafeInteger(value) && value>=1 && value<=99;
+
+const couponUsageKey=code=>'coupon-usage:'+code;
+const activeCoupons=async storage=>Promise.all(SEED_COUPONS.map(async coupon=>({
+  ...coupon,usageCount:(await storage.get(couponUsageKey(coupon.code)))??coupon.usageCount,
+})));
 
 function settingsForCheckout(settings) {
   return {
@@ -66,7 +71,8 @@ function reprice(rows) {
       const bundle=quoteBundle(parts,row.packSize,catalog);
       if (!bundle.ok) return null;
       items.push({type:'pack',packSize:row.packSize,nameEn:'Sticker bundle',nameAr:'باقة استيكرات',
-        price:bundle.totals.total/100,quantity:row.quantity,items:bundle.items});
+        price:bundle.totals.total/100,rawTotal:bundle.totals.base/100,savings:bundle.totals.discount/100,
+        discountRate:CONFIG.PACK_CONFIG[row.packSize].discountRate,quantity:row.quantity,items:bundle.items});
       continue;
     }
     if (row.type && !['sticker','bookmark'].includes(row.type)) return null;
@@ -75,7 +81,7 @@ function reprice(rows) {
     if (!product || price===null || typeof row.sizeKey!=='string' || typeof row.finish!=='string') return null;
     items.push({productId:product.id,sku:product.sku,name:product.name,nameEn:product.nameEn,nameAr:product.nameAr,
       category:product.category,type:isBookmark(product)?'bookmark':'sticker',image:product.image,
-      sizeKey:row.sizeKey,finish:row.finish,quantity:row.quantity,price});
+      sizeKey:row.sizeKey,finish:row.finish,quantity:row.quantity,price,previewPlaced:row.previewPlaced===true});
   }
   return items;
 }
@@ -153,9 +159,13 @@ async function createOrder(request,storage) {
   if (!['cod','instapay','vodafone_cash'].includes(input.payment)) return fail('studioPaymentInvalid');
   const items=reprice(input.items);
   if (!items) return fail('buyCartChanged',409);
-  const identity=JSON.stringify([guest.customer,input.payment,input.total,items.map(row=>[
+  const couponCode=clean(input.couponCode,40).toUpperCase();
+  const identityData=[guest.customer,input.payment,input.total,items.map(row=>[
     row.productId,row.sizeKey,row.finish,row.quantity,row.packSize,row.items?.map(part=>[part.productId,part.sizeKey,part.finish]),
-  ])]);
+  ])];
+  const placed=items.map(row=>row.previewPlaced===true);
+  if (couponCode || placed.some(Boolean)) identityData.push(couponCode,placed);
+  const identity=JSON.stringify(identityData);
   const digest=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(identity));
   const signature=Array.from(new Uint8Array(digest),byte=>byte.toString(16).padStart(2,'0')).join('');
   const receipt=input.payment==='cod'?null:await readReceipt(form.get('receipt'));
@@ -171,11 +181,16 @@ async function createOrder(request,storage) {
     if (!paymentOptions(settings,items).some(method=>method.id===input.payment)) return fail('studioPaymentInvalid');
     if (input.payment!=='cod'&&!receipt) return fail('buyReceiptRequired');
     if (cartWarnings(items,catalog,settings).some(Boolean)) return fail('buyCartChanged',409);
-    const quote=checkoutQuote({items,settings,destination:guest.customer.destination});
-    if (quote.shippingReason || quote.total!==input.total) return fail('buyReviewChanged',409);
+    const coupons=couponCode?await activeCoupons(tx):[];
+    const quote=checkoutQuote({items,code:couponCode,coupons,settings,destination:guest.customer.destination});
+    if (quote.couponReason || quote.shippingReason || quote.total!==input.total) return fail('buyReviewChanged',409);
     if (!await adjustStock(tx,stockCounts(items),1)) return fail('buyCartChanged',409);
     const id='S21-'+crypto.randomUUID().replaceAll('-','').slice(0,20).toUpperCase();
-    const order=orderSnapshot({id,key:input.key,customer:guest.customer,items,quote,
+    if (quote.couponCode) {
+      const coupon=coupons.find(entry=>entry.code===quote.couponCode);
+      await tx.put(couponUsageKey(coupon.code),coupon.usageCount+1);
+    }
+    const order=orderSnapshot({id,key:input.key,customer:guest.customer,quote,
       payment:{id:input.payment,receiptId:receipt?id:null,reference:receipt?clean(input.reference,80):''}});
     delete order.demoCheckout;
     delete order.idempotencyKey;
@@ -191,12 +206,42 @@ async function createOrder(request,storage) {
   });
 }
 
+async function recordRefund(tx,id,order,input) {
+  if (order.status!=='cancelled' || !order.paymentVerified) {
+    return fail('Only cancelled orders with a verified payment can have a refund recorded.',409);
+  }
+  const date=input?.date;
+  const reference=typeof input?.reference==='string'?input.reference.trim():'';
+  if (typeof date!=='string' || !/^[1-9]\d{3}-\d{2}-\d{2}$/.test(date) || !reference || reference.length>100) {
+    return fail('Enter a valid refund date and a reference of up to 100 characters.');
+  }
+  const day=new Date(date+'T00:00:00Z');
+  const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Africa/Cairo'}).format(new Date());
+  if (!Number.isFinite(day.getTime()) || day.toISOString().slice(0,10)!==date || date>today) {
+    return fail('Enter a valid refund date on or before today.');
+  }
+  if (order.refund) {
+    return order.refund.date===date && order.refund.reference===reference
+      ? json(order) : fail('A refund has already been recorded for this order.',409);
+  }
+  const next={...order,refund:{date,reference}};
+  await tx.put('order:'+id,next);
+  return json(next);
+}
+
 async function updateOrder(request,storage,id) {
   const input=await readJson(request);
   if (!record(input) || !['verified','rejected',undefined].includes(input.payment)) return fail('Invalid order update.');
   return storage.transaction(async tx=>{
     const order=await tx.get('order:'+id);
     if (!order) return fail('Order not found.',404);
+    if (Object.hasOwn(input,'testOrder')) {
+      if (typeof input.testOrder!=='boolean') return fail('Invalid test order flag.');
+      const next={...order,testOrder:input.testOrder};
+      await tx.put('order:'+id,next);
+      return json(next);
+    }
+    if (Object.hasOwn(input,'refund')) return recordRefund(tx,id,order,input.refund);
     const status=input.status??order.status;
     if (typeof status!=='string'||!isValidStatusTransition(order.status,status)) return fail('This status change is not allowed.',409);
     const info=order.paymentDetails;
@@ -220,6 +265,98 @@ async function updateOrder(request,storage,id) {
   });
 }
 
+const orderFilters=new Map([
+  ['review',order=>['instapay','vodafone_cash'].includes(order.paymentMethod) && !order.paymentVerified
+    && ['pending','awaiting_confirmation'].includes(order.status) && order.paymentDetails?.status==='under_review'],
+  ['refund_due',order=>order.status==='cancelled' && order.paymentVerified && !order.refund],
+  ['refunded',order=>order.status==='cancelled' && order.paymentVerified && Boolean(order.refund)],
+]);
+
+const validOrderCursor=before=>!before || /^list:\d{4}-\d{2}-\d{2}T[\d:.Z-]+:S21-[A-F0-9]{20}$/.test(before);
+const orderMatchesVisibility=(order,visibility)=>visibility==='1' || (order.testOrder===true)===(visibility==='only');
+const invalidOrderSearch='Enter a complete order number, a valid Egyptian mobile number, or its last 4 digits.';
+
+function orderSearch(params) {
+  const query=params.get('q')?.trim();
+  if (!query) return {};
+  if (query.length>50) return null;
+  const id=query.toUpperCase();
+  if (orderCode.test(id)) return {id};
+  const digits=query.replace(/[٠-٩۰-۹]/g,digit=>String('٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹'.indexOf(digit)%10));
+  if (/^\d{4}$/.test(digits)) return {lastFour:digits};
+  const phone=validateEgyptianPhone(query);
+  return phone.valid?{phone:phone.value}:null;
+}
+
+function matchesOrderPhone(order,{phone,lastFour}) {
+  const customerPhone=order.customer?.phone;
+  if (phone) return customerPhone===phone;
+  if (lastFour) return typeof customerPhone==='string' && customerPhone.endsWith(lastFour);
+  return true;
+}
+
+function filterCounts(orders,visibility,search) {
+  const counts={all:0,review:0,refund_due:0,refunded:0};
+  for (const order of orders) {
+    if (!order || !orderMatchesVisibility(order,visibility) || !matchesOrderPhone(order,search)) continue;
+    counts.all++;
+    for (const [key,matches] of orderFilters) if (matches(order)) counts[key]++;
+  }
+  return counts;
+}
+
+async function countOrders(storage,params) {
+  const before=params.get('before')||undefined;
+  if (!validOrderCursor(before)) return fail('Invalid page.');
+  const visibility=params.get('include_test');
+  const search=orderSearch(params);
+  if (!search) return fail(invalidOrderSearch);
+  if (search.id) {
+    const order=await storage.get('order:'+search.id);
+    return json({counts:filterCounts([order],visibility,search),before:null});
+  }
+  const batchSize=100;
+  const rows=[...await storage.list({prefix:'list:',end:before,reverse:true,limit:batchSize+1})];
+  const batch=rows.slice(0,batchSize);
+  const orders=batch.length?(await storage.get(batch.map(([,id])=>'order:'+id))).values():[];
+  const counts=filterCounts(orders,visibility,search);
+  return json({counts,before:rows.length>batchSize?batch.at(-1)[0]:null});
+}
+
+async function listOrders(storage,params) {
+  const filter=params.get('filter');
+  const testVisibility=params.get('include_test');
+  let before=params.get('before')||undefined;
+  if (!validOrderCursor(before)) return fail('Invalid page.');
+  if (filter && !orderFilters.has(filter)) return fail('Invalid order filter.');
+  const matches=orderFilters.get(filter);
+  const search=orderSearch(params);
+  if (!search) return fail(invalidOrderSearch);
+  if (search.id) {
+    const order=await storage.get('order:'+search.id);
+    return json({orders:order && orderMatchesVisibility(order,testVisibility) && (!matches || matches(order))?[order]:[],before:null});
+  }
+  const orders=[];
+  const pageSize=50;
+  // Cap filtered reads per request and continue from the last examined order.
+  const scanPages=matches||search.phone||search.lastFour||testVisibility!=='1'?5:1;
+  for (let page=0;page<scanPages;page++) {
+    const rows=[...await storage.list({prefix:'list:',end:before,reverse:true,limit:pageSize+1})];
+    const pageRows=rows.slice(0,pageSize);
+    if (!pageRows.length) return json({orders,before:null});
+    const records=await storage.get(pageRows.map(([,id])=>'order:'+id));
+    for (const [index,[key,id]] of pageRows.entries()) {
+      const order=records.get('order:'+id);
+      if (!order || !matchesOrderPhone(order,search)) continue;
+      if (orderMatchesVisibility(order,testVisibility) && (!matches || matches(order))) orders.push(order);
+      if (orders.length===pageSize) return json({orders,before:index+1<rows.length?key:null});
+    }
+    if (rows.length<=pageSize) return json({orders,before:null});
+    before=pageRows.at(-1)[0];
+  }
+  return json({orders,before});
+}
+
 export class LiveStoreRecords {
   constructor(ctx) { this.storage=ctx.storage; }
 
@@ -227,7 +364,9 @@ export class LiveStoreRecords {
     const storage=this.storage;
     const url=new URL(request.url);
     const path=url.pathname;
-    if (path==='/public/config' && request.method==='GET') return json(settingsForCheckout(await storage.get('settings')??defaultSettings));
+    if (path==='/public/config' && request.method==='GET') {
+      return json({...settingsForCheckout(await storage.get('settings')??defaultSettings),coupons:await activeCoupons(storage)});
+    }
     if (path==='/public/checkout' && request.method==='POST') return createOrder(request,storage);
     if (path==='/public/track' && request.method==='POST') {
       const data=await readJson(request);
@@ -252,13 +391,9 @@ export class LiveStoreRecords {
       }
     }
     if (path==='/private/orders'&&request.method==='GET') {
-      const cursor=url.searchParams.get('before')??undefined;
-      if (cursor && !/^list:\d{4}-\d{2}-\d{2}T[\d:.Z-]+:S21-[A-F0-9]{20}$/.test(cursor)) return fail('Invalid page.');
-      const rows=await storage.list({prefix:'list:',end:cursor,reverse:true,limit:51});
-      const items=[...rows].slice(0,50);
-      const orders=await Promise.all(items.map(([,id])=>storage.get('order:'+id)));
-      return json({orders,before:rows.size>50?items.at(-1)[0]:null});
+      return listOrders(storage,url.searchParams);
     }
+    if (path==='/private/order-counts'&&request.method==='GET') return countOrders(storage,url.searchParams);
     const match=path.match(/^\/private\/(orders|receipt)\/(S21-[A-F0-9]{20})$/);
     if (match) {
       const [,kind,id]=match;

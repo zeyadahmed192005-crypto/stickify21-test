@@ -1,9 +1,11 @@
-﻿import { getProductPriceForSize } from './pricing.js';
+import { CONFIG } from '../config/config.js';
+import { calculatePackSummary, getProductPriceForSize, moneyToMinor } from './pricing.js';
 import { checkProductStock } from './inventory.js';
 import { finishesFor, hasCatalogPrice, isBookmark, sizesFor } from '../storefront/catalog.js';
 
 export const PRINT_PAYMENTS = ['cod','instapay','vodafone_cash'];
-export const BUNDLE_RATES = {5:20,10:30};
+export const BUNDLE_RATES = Object.fromEntries(Object.entries(CONFIG.PACK_CONFIG)
+  .map(([size,{discountRate}])=>[size,Math.round(discountRate*100)]));
 
 export function quoteBundle(selection, target, products) {
   const percent = BUNDLE_RATES[target];
@@ -25,10 +27,10 @@ export function quoteBundle(selection, target, products) {
       nameEn:product.nameEn, nameAr:product.nameAr, image:product.image, svg:product.svg,
       sizeKey:pick.sizeKey, finish:pick.finish, quantity:1, price });
   }
-  const base = items.reduce((total,item)=>total+Math.round(item.price*100),0);
+  const totals=calculatePackSummary(items,Number(target));
   const complete = items.length === Number(target);
-  const discount = Math.round(base * percent / 100);
-  return {ok:complete,reason:complete?null:'studioBundleIncomplete',items,totals:{base,discount,total:base-discount}};
+  return {ok:complete,reason:complete?null:'studioBundleIncomplete',items,
+    totals:{base:moneyToMinor(totals.rawTotal),discount:moneyToMinor(totals.savings),total:moneyToMinor(totals.discountedTotal)}};
 }
 
 const nonNegativeInteger = value => Number.isSafeInteger(value) && value >= 0;

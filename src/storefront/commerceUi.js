@@ -2,6 +2,7 @@
 import { getLanguage, t, translateGovernorate } from '../i18n/index.js';
 import { escapeHtml } from '../utils/escape.js';
 import { checkoutQuote } from '../domain/commerce.js';
+import { moneyToMinor } from '../domain/pricing.js';
 import { artwork, catalogMoney } from './cards.js';
 import { cutLabel, finishLabel, moneyMinor, option, paymentLabel, pickPrompt, sizeLabel, studioHeader } from './studioUi.js';
 
@@ -9,9 +10,10 @@ const text = escapeHtml;
 const orderLabels={pending:'buyStatusPending',confirmed:'buyStatusConfirmed',preparing:'buyStatusPreparing',
   shipped:'buyStatusShipped',delivered:'buyStatusDelivered',cancelled:'buyStatusCancelled'};
 const payLabels={pending:'buyPaymentPending',awaiting_proof:'buyPaymentProof',under_review:'buyPaymentReview',
-  paid:'buyPaymentPaid',rejected:'buyPaymentRejected',uncollected:'buyPaymentUncollected'};
+  paid:'buyPaymentPaid',refunded:'buyPaymentRefunded',rejected:'buyPaymentRejected',uncollected:'buyPaymentUncollected'};
 
 export function lineName(item) {
+  if (item.autoPack) return t('studioPackName',{target:item.packSize});
   const name=getLanguage()==='ar' ? item.nameAr||item.nameEn||item.name : item.nameEn||item.name||item.nameAr;
   return text(name || item.sku || t('storeSticker'));
 }
@@ -59,10 +61,39 @@ function orderReviewLine(item,price) {
     +(contents?'<div class="studio-note">'+contents+'</div>':'')+'</div><bdi>'+price+'</bdi></li>';
 }
 
-export function cartLine(item,index,warning) {
+export function bundleNotice({nudge,packSavings}) {
+  if (!nudge) return '';
+  const {completeKey,nextKey,progress,target,neededCount}=nudge;
+  const stickers=t(neededCount===1?'buyAutoOneSticker':'buyAutoManyStickers',{count:neededCount});
+  const progressLabel=t('buyAutoProgress',{progress,target});
+  return `<aside class="buy-auto-notice studio-panel">
+    <div role="status" aria-atomic="true">
+      ${completeKey?'<strong>'+t(completeKey)+'</strong>':''}
+      ${nextKey?'<p>'+t(nextKey,{stickers})+'</p>':''}
+      <p>${t('buyAutoSaved',{amount:moneyMinor(packSavings)})}</p>
+    </div>
+    <label>${progressLabel}<progress value="${progress}" max="${target}"></progress></label>
+    <a class="foundation-button" href="#/catalog">${t('buyAutoAdd')}</a>
+  </aside>`;
+}
+
+export function autoPackLine(item,actions) {
+  return `<article class="studio-panel buy-auto-pack">
+    <h2>${t('studioPackName',{target:item.packSize})}</h2>
+    <p><del><bdi>${catalogMoney(item.rawTotal)}</bdi></del> <strong><bdi>${catalogMoney(item.price)}</bdi></strong>
+      · ${t('buyAutoPercent',{percent:Math.round(item.discountRate*100)})} · ${t('buyAutoSaved',{amount:catalogMoney(item.savings)})}</p>
+    <details data-auto-pack-id="${text(item.id)}"><summary>${t('buyBundleContents')}</summary>
+      <ul class="buy-bundle-contents">${item.items.map(part=>'<li>'+lineName(part)+' · '+variants(part)+'</li>').join('')}</ul>
+      ${actions}
+    </details>
+  </article>`;
+}
+
+export function cartLine(item,index,warning,cartQuantity=item.quantity) {
   const bundle=item.type==='pack';
   const print=item.type==='custom_print';
-  const lineTotal=Number(item.price)*Number(item.quantity);
+  const unitPrice=moneyToMinor(item.price);
+  const linePrice=unitPrice===null?t('storePriceMissing'):moneyMinor(unitPrice*item.quantity);
   const art=bundle ? (item.items ?? []).slice(0,4).map(part=>artwork(part)).join('') : print?'':artwork(item);
   return `<article class="buy-cart-item studio-panel" data-buy-index="${index}">
     <div class="buy-cart-art ${bundle?'buy-pack-art':''}">${art || '<span>'+t('studioArtwork')+'</span>'}</div>
@@ -74,9 +105,9 @@ export function cartLine(item,index,warning) {
       ${warning?'<p class="buy-error">'+t(warning.reason)+(warning.price!==undefined?' '+catalogMoney(warning.price):'')+'</p>':''}
       <div class="buy-item-actions">
         ${!bundle && !print ? `<div class="buy-quantity">
-          <button type="button" class="foundation-button" data-buy-qty="-1" aria-label="${t('buyLess')}" ${item.quantity<=1?'disabled':''}>−</button>
-          <output>${text(item.quantity)}</output>
-          <button type="button" class="foundation-button" data-buy-qty="1" aria-label="${t('buyMore')}" ${item.quantity>=99?'disabled':''}>+</button>
+          <button type="button" class="foundation-button" data-buy-qty="-1" aria-label="${t('buyLess')}" ${cartQuantity<=1?'disabled':''}>−</button>
+          <output>${text(cartQuantity)}</output>
+          <button type="button" class="foundation-button" data-buy-qty="1" aria-label="${t('buyMore')}" ${cartQuantity>=99?'disabled':''}>+</button>
         </div>` : ''}
         ${bundle ? '<button type="button" class="foundation-button" data-edit-studio-bundle="'+text(item.id)+'">'+t('studioEditBundle')+'</button>'
           : print ? '<a class="foundation-button" href="#/custom-print">'+t('buyEditPrint')+'</a>'
@@ -85,23 +116,24 @@ export function cartLine(item,index,warning) {
         <button type="button" class="foundation-button" data-buy-remove>${t('studioRemove')}</button>
       </div>
     </div>
-    <strong class="buy-line-price">${Number.isFinite(lineTotal)?catalogMoney(lineTotal):t('storePriceMissing')}</strong>
+    <strong class="buy-line-price">${linePrice}${cartQuantity!==item.quantity?' <small>'+t('buyAutoLoose',{count:item.quantity})+'</small>':''}</strong>
   </article>`;
 }
 
 export function summary(quote,includeLines=false) {
   return `
+    ${includeLines?bundleNotice(quote):''}
     <h2>${t('buyReview')}</h2>
-    ${includeLines ? '<ul class="buy-review-lines">'+quote.lines.map(({item,subtotal})=>orderReviewLine(item,moneyMinor(subtotal))).join('')+'</ul>':''}
+    ${includeLines ? '<ul class="buy-review-lines">'+quote.lines.map(({item,subtotal})=>orderReviewLine(item,moneyToMinor(item.price)===null?t('storePriceMissing'):moneyMinor(subtotal))).join('')+'</ul>':''}
     <dl class="studio-price buy-totals">
-      <dt>${t('buySubtotal')}</dt><dd><bdi>${moneyMinor(quote.subtotal)}</bdi></dd>
+      <dt>${t('buySubtotal')}</dt><dd><bdi>${quote.missingPrice?t('buyPendingAmount'):moneyMinor(quote.subtotal)}</bdi></dd>
       <dt>${t('buyDiscount')}</dt><dd><bdi>${quote.discount? '− '+moneyMinor(quote.discount):moneyMinor(0)}</bdi></dd>
       <dt>${t('buyShipping')}</dt><dd><bdi>${quote.shipping===null?t('buyPendingAmount'):quote.freeShipping?t('buyFreeShipping'):moneyMinor(quote.shipping)}</bdi></dd>
       <dt>${t('buyTotal')}</dt><dd><bdi>${quote.total===null?t('buyPendingAmount'):moneyMinor(quote.total)}</bdi></dd>
     </dl>
-    <p class="studio-note">${quote.shippingReason?t(quote.shippingReason):!quote.freeShippingAllowed?t('buyFreeUnavailable')
+    <p class="studio-note">${quote.missingPrice?t('storePriceMissing'):quote.shippingReason?t(quote.shippingReason):!quote.freeShippingAllowed?t('buyFreeUnavailable')
       :quote.freeShipping?t('buyFreeShipping'):t('buyFreeRemaining',{amount:moneyMinor(quote.remaining)})}</p>
-    ${quote.freeShippingAllowed && !quote.shippingReason ? '<progress class="buy-shipping-progress" aria-label="'+t('buyFreeShipping')+'" value="'+Math.min(quote.qualifying,quote.threshold+1)+'" max="'+(quote.threshold+1)+'"></progress>':''}
+    ${!quote.missingPrice && quote.freeShippingAllowed && !quote.shippingReason ? '<progress class="buy-shipping-progress" aria-label="'+t('buyFreeShipping')+'" value="'+Math.min(quote.qualifying,quote.threshold+1)+'" max="'+(quote.threshold+1)+'"></progress>':''}
     ${quote.couponReason ? '<p class="buy-error">'+t(quote.couponReason)+'</p>':''}`;
 }
 
@@ -111,6 +143,8 @@ const dateLabel = value => {
 };
 
 export function publicOrder(view,{confirmation=false}={}) {
+  const paymentStatus=view.status==='cancelled' && view.paymentStatus==='paid'
+    ? 'buyPaymentNoRefundRecorded' : payLabels[view.paymentStatus];
   return `<article class="studio-panel buy-order-overview">
       <div class="buy-order-id">
         <div><span class="studio-note">${t('buyOrderNumber')}</span><strong><bdi>${text(view.id)}</bdi></strong></div>
@@ -120,7 +154,7 @@ export function publicOrder(view,{confirmation=false}={}) {
         <dt>${t('buyOrderDate')}</dt><dd>${text(dateLabel(view.date))}</dd>
         <dt>${t('buyOrderStatus')}</dt><dd>${t(orderLabels[view.status])}</dd>
         <dt>${t('buyPayment')}</dt><dd>${text(paymentLabel(view.paymentMethod)||view.paymentMethod)}</dd>
-        <dt>${t('buyPaymentStatus')}</dt><dd>${t(payLabels[view.paymentStatus])}</dd>
+        <dt>${t('buyPaymentStatus')}</dt><dd>${t(paymentStatus)}</dd>
         ${view.courier?'<dt>'+t('buyCourier')+'</dt><dd>'+text(view.courier)+'</dd>':''}
         ${view.trackingNumber?'<dt>'+t('buyTrackingNumber')+'</dt><dd><bdi>'+text(view.trackingNumber)+'</bdi></dd>':''}
         ${view.subtotal!=null?'<dt>'+t('buySubtotal')+'</dt><dd>'+catalogMoney(view.subtotal)+'</dd>':''}
