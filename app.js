@@ -21,7 +21,7 @@ import { getIcon } from './src/utils/icons.js';
 import { FEATURED_SKUS, catalogHref, filterCatalog, finishesFor, hasCatalogPrice, parseCatalogRoute, sizesFor, startingPrice, storefrontCollections } from './src/storefront/catalog.js';
 import { artwork, card, catalogMoney, productName } from './src/storefront/cards.js';
 import { createBundleStudio } from './src/storefront/bundleStudio.js';
-import { createPrintStudio } from './src/storefront/printStudio.js';
+import { renderPrintQuote } from './src/storefront/printQuote.js';
 import { createPreviewStudio, showSizeGuide } from './src/storefront/previewStudio.js';
 import { cutLabel, paymentLabel } from './src/storefront/studioUi.js';
 
@@ -618,7 +618,6 @@ function replaceCart(next) {
 // DEDICATED PRODUCT WORKSPACES
 // ==========================================
 let bundleStudio;
-let printStudio;
 let previewStudio;
 
 function commitStudioCart(line, editingId) {
@@ -637,7 +636,6 @@ function setupStudios() {
     notify:showToast,
   });
   bundleStudio=createBundleStudio(document.getElementById('pack-builder-section'),()=>state.products,commitStudioCart);
-  printStudio=createPrintStudio(document.getElementById('custom-order'),()=>state.settings,commitStudioCart);
   previewStudio=createPreviewStudio(document.getElementById('mockup-studio-section'),()=>state.products,placement=>{
     state.previewPurchase=placement;
     state.productOpener=document.querySelector('[data-preview-action=purchase]');
@@ -656,7 +654,7 @@ function setupStudios() {
 
 function renderStudio(feature) {
   if (feature==='#pack-builder-section') bundleStudio.show();
-  if (feature==='#custom-order') printStudio.show();
+  if (feature==='#custom-order') renderPrintQuote(document.getElementById('custom-order'),state.settings);
   if (feature==='#mockup-studio-section') previewStudio.show();
   if (feature==='#size-guide-page') showSizeGuide(document.getElementById('size-guide-page'),state.products);
 }

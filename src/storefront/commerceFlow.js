@@ -56,7 +56,11 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
   let attempt;
 
   const quote=()=>checkoutQuote({items:getCart(),code,coupons,orders,settings,destination});
-  const warnings=()=>cartWarnings(getCart(),products,settings);
+  const warnings=()=>{
+    const items=getCart();
+    return cartWarnings(items,products,settings).map((warning,index)=>
+      items[index].type==='custom_print'?{reason:'buyCartPrintReview'}:warning);
+  };
   const methods=()=>paymentOptions(settings,getCart());
 
   async function refresh() {

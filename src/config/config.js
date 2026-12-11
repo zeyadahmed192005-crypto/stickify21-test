@@ -28,6 +28,8 @@ export const CONFIG = {
     discountPercent: 10
   },
 
+  STICKER_PRICES: { small: 20, medium: 25, large: 30 },
+
   // Sticker Sizes System
   STICKER_SIZES: [
     { key: 'small', labelAr: '6 سم (Small)', labelEn: '6 cm (Small)', cm: '6cm', sizeCm: 6, badge: 'Small', priceOffset: -10, stageClass: 'w-24 h-24' },
@@ -49,7 +51,7 @@ export const CONFIG = {
     dimensions: '15 × 5 سم',
     material: 'كرتون مقوى فاخر 350gsm',
     finish: 'سلوفان مطفي فاخر',
-    defaultPrice: 25,
+    defaultPrice: 10,
     stageClass: 'w-24 h-36'
   },
 

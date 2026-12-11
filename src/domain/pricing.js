@@ -46,7 +46,8 @@ export function getProductPriceForSize(product, sizeKey = 'medium', finish = 'ma
   const global = pricing?.[bookmark ? 'bookmark' : 'sticker']?.[variant];
   const configured = [category, global].find(value => Number.isSafeInteger(value) && value > 0);
   if (configured !== undefined) return configured / 100;
-  return positivePrice(product.price) ? sizedBase(product.price,1500) : null;
+  if (!positivePrice(product.price)) return null;
+  return bookmark ? CONFIG.BOOKMARK_SPECS.defaultPrice : CONFIG.STICKER_PRICES[sizeKey] ?? null;
 }
 
 /**

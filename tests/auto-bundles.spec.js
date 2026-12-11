@@ -3,7 +3,7 @@ import { join } from 'node:path';
 
 const products=['stk-anm-15','stk-anm-01','stk-6','stk-8','stk-anm-02'];
 const checkpoints=new Set([3,5,7,10]);
-const subtotal=count=>count<5?35*count:count<10?140+35*(count-5):245;
+const subtotal=count=>count<5?25*count:count<10?100+25*(count-5):175;
 const money=(value,language)=>new Intl.NumberFormat(language==='ar'?'ar-EG':'en-EG',{
   style:'currency',currency:'EGP',maximumFractionDigits:2,minimumFractionDigits:0,
 }).format(value);
@@ -46,14 +46,14 @@ for (const language of ['en','ar']) {
     await page.locator('.buy-auto-pack details summary').click();
     await expect(page.locator('.buy-auto-pack .buy-bundle-contents li')).toHaveCount(10);
     await page.locator('.buy-auto-pack [data-buy-remove]').first().click();
-    await expect(page.locator('#cart-modal .buy-totals dd').first()).toHaveText(money(280,language));
+    await expect(page.locator('#cart-modal .buy-totals dd').first()).toHaveText(money(200,language));
     await page.goto('/#/product/'+products[0]);
     await page.locator('[data-detail-size=medium]').click();
     await page.locator('[data-detail-finish=matte]').click();
     await page.locator('[onclick="addProductDetailToCart()"]').click();
     await page.goto('/#/checkout');
     await expect(page.locator('#buy-checkout-summary .buy-auto-notice')).toBeVisible();
-    await expect(page.locator('#buy-checkout-summary .buy-totals dd').last()).toHaveText(money(245,language));
+    await expect(page.locator('#buy-checkout-summary .buy-totals dd').last()).toHaveText(money(210,language));
     const theme=page.locator('[data-theme-toggle]').first();
     await theme.click();
     await expect(page.locator('html')).toHaveAttribute('data-theme',language==='en'?'dark':'light');
@@ -70,7 +70,7 @@ for (const language of ['en','ar']) {
       await expect.poll(()=>page.evaluate(()=>navigator.clipboard.readText())).toContain('ANM-15');
       const [order]=await page.evaluate(()=>JSON.parse(localStorage.getItem('stickify21_orders')));
       expect(order.lines).toHaveLength(1);
-      expect(order.lines[0]).toMatchObject({type:'pack',size:10,rawTotal:350,savings:105,packPrice:245});
+      expect(order.lines[0]).toMatchObject({type:'pack',size:10,rawTotal:250,savings:75,packPrice:175});
       expect(order.lines[0].items).toHaveLength(10);
       expect(order.lines[0].items.map(item=>item.productId)).toEqual([...products.slice(1),...products,products[0]]);
       await page.getByRole('link',{name:'Track order',exact:true}).click();
