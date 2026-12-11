@@ -1,3 +1,4 @@
+import { renderImage } from './images.js';
 import { browserStorage } from '../core/browserStorage.js';
 import { goToRoute } from './routing.js';
 ﻿import { storage } from '../data/storage.js';
@@ -217,7 +218,7 @@ export function createCommerce({getCart,replaceCart,getProducts,getSettings,edit
       <dt>${t('buyTransferDue')}</dt><dd><bdi>${q.total===null?t('buyPendingAmount'):moneyMinor(q.total)}</bdi></dd>
       </dl><p class="studio-note">${text(getLanguage()==='ar'?account.instructionsAr:account.instructionsEn)}</p>`:'';
     section.querySelector('#buy-receipt-preview').innerHTML=receipt?`
-      <div class="buy-proof"><img src="${text(receipt.url)}" alt=""><span>${text(receipt.name)}</span>
+      <div class="buy-proof">${renderImage({record:{image:receipt.url},alt:'',width:80,height:64})}<span>${text(receipt.name)}</span>
       <button class="foundation-button" type="button" data-buy-remove-receipt>${t('studioRemove')}</button></div>`:'';
     section.querySelector('#buy-error-payment').textContent=account?'':t('studioPaymentConflict');
     const reason=live && !settings.acceptingOrders?'buyLiveClosed':!getCart().length?'buyEmpty':warnings().some(Boolean)?'buyCartChanged':notice;

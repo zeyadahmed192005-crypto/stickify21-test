@@ -40,7 +40,7 @@ test.describe('Round 2 - Phase D: Visual Mockups & Showcase (R5, R6, R7, R8, A4)
     const editor = page.locator('#showcase-item-modal');
     await editor.locator('[name=captionEn]').fill('Synthetic showcase fixture');
     await editor.locator('[name=captionAr]').fill('صورة عرض تجريبية');
-    await editor.locator('[type=file]').setInputFiles(fileURLToPath(new URL('../catalog/ANM-15.png',import.meta.url)));
+    await editor.locator('[type=file]').setInputFiles(fileURLToPath(new URL('../assets/_originals/catalog/ANM-15.png',import.meta.url)));
     await expect(editor.locator('img')).toBeVisible();
     await editor.getByRole('button',{name:'Save submission'}).click();
     const photo = page.locator('#showcase-admin-list article').filter({hasText:'Synthetic showcase fixture'});

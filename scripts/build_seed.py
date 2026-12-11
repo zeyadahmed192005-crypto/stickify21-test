@@ -133,7 +133,7 @@ for i, r in enumerate(rows):
     desc: {json.dumps(desc_ar, ensure_ascii=False)},
     descAr: {json.dumps(desc_ar, ensure_ascii=False)},
     descEn: {json.dumps(desc_en, ensure_ascii=False)},
-    image: 'catalog/{code}.png',
+    imageKey: '{code}',
     dateAdded: {100 + i},
     inStock: true,
     stockQuantity: 50,
@@ -169,6 +169,7 @@ final_file_content = f"""/**
  * Includes complete 221 real stickers catalog across 9 visual categories.
  */
 import {{ CONFIG }} from '../config/config.js';
+import {{ imageSource }} from '../storefront/images.js';
 
 {categories_js}
 
@@ -176,7 +177,7 @@ import {{ CONFIG }} from '../config/config.js';
 
 export const SEED_PRODUCTS = [
 {all_products_js}
-];
+].map(product=>product.imageKey ? {{...product,image:imageSource(product)}} : product);
 
 {showcase_js}
 """

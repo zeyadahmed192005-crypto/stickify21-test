@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
-const qaArt = fileURLToPath(new URL('../catalog/ANM-15.png',import.meta.url));
+const qaArt = fileURLToPath(new URL('../assets/_originals/catalog/ANM-15.png',import.meta.url));
 import { seedCheckout, fillDelivery, savedOrders, openAdmin } from './phase-historical-fixtures.js';
 
 test.describe('Phase 6: Full End-to-End Integration & Migration-Ready Regression Suite', () => {

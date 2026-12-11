@@ -1,3 +1,4 @@
+import { imageSource, socialImages } from './src/storefront/images.js';
 import { browserStorage } from './src/core/browserStorage.js';
 import { bundleExample, collectionsHtml, reviewsHtml, trustHtml } from './src/storefront/homeContent.js';
 import { currentRoute, goToRoute, listenForRoutes, routeFromUrl, routeHref } from './src/storefront/routing.js';
@@ -306,7 +307,7 @@ export function renderProducts() {
     availability !== 'all' && t(availability === 'available' ? 'editorialAvailable' : 'storeUnavailable'),
   ];
   document.getElementById('catalog-active').innerHTML = labels.filter(Boolean).map(label=>'<span>' + escapeHtml(label) + '</span>').join('');
-  container.innerHTML = subset.map((product,index)=>card(product,state.wishlist,size,{finish:state.activeFinish,eager:index<2 && currentRoute().startsWith('#/catalog')})).join('');
+  container.innerHTML = subset.map(product=>card(product,state.wishlist,size,{finish:state.activeFinish})).join('');
 }
 
 export function selectCardSize(productId, sizeKey, e) {
@@ -361,8 +362,17 @@ export function renderShowcase() {
 }
 
 function applyStoreAppearance() {
-  const logo = sanitizeUrl(state.settings?.logoPath) || (document.documentElement.dataset.siteBase?'assets/responsive/logo-96.webp':'logo.jpg');
-  document.querySelectorAll('[data-store-logo]').forEach(image=>{ image.src=logo; });
+  const customLogo=sanitizeUrl(state.settings?.logoPath);
+  document.querySelectorAll('[data-store-logo]').forEach(image=>{
+    if (customLogo && customLogo!=='logo.jpg') {
+      const picture=image.closest('picture');
+      picture?.querySelectorAll('source').forEach(source=>source.remove());
+      const logo=imageSource({image:customLogo},128);
+      if(logo) image.src=logo;
+    } else if (image.getAttribute('src')==='logo.jpg') {
+      image.src=imageSource({imageKey:'logo'},128);
+    }
+  });
   applyDefaultTheme(state.settings?.defaultTheme);
   const {href,display,number} = supportNumber(state.settings);
   CONFIG.WHATSAPP_NUMBER = number;
@@ -569,7 +579,7 @@ export function addToCart(productId) {
       sizeKey: sizeKey,
       finish: finishKey,
       price: price,
-      image: product.image,
+      image: imageSource(product),
       svg: product.svg,
       quantity: 1
     });
@@ -842,7 +852,7 @@ export function addProductDetailToCart() {
   const line={id:existingIndex>=0?state.cart[existingIndex].id:lineKey,productId:product.id,category:product.category,sku:product.sku || 'S21',
     nameAr:product.nameAr,nameEn:product.nameEn||product.name,name:product.name,type:isBookmark?'bookmark':'sticker',
     size:`${sizeLabel} (${finishLabel})`,sizeKey,finish:finishKey,price:unitPrice,quantity:finalQuantity,
-    image:product.image,svg:product.svg,...(preview?{preview}:{})};
+    image:imageSource(product),svg:product.svg,...(preview?{preview}:{})};
   const next=existingIndex<0 ? [...state.cart,line] : state.cart.map((item,index)=>index===existingIndex?line:item);
   if (!replaceCart(next)) {showToast(t('buySaveError'),'error');return;}
   closeProductDetailModal();
@@ -939,7 +949,7 @@ export function updateProductJsonLd(products) {
   const baseUrl = (typeof window !== 'undefined' && window.location.href) ? window.location.href : CONFIG.SITE_URL;
   const items = (products || []).map((p, index) => {
     const price = startingPrice(p);
-    const prodImg = p.image ? (p.image.startsWith('data:') ? p.image : new URL(p.image, baseUrl).href) : new URL('logo.jpg', baseUrl).href;
+    const prodImg = new URL(socialImages[p.sku] || socialImages.default,baseUrl).href;
     return {
       '@type': 'Product',
       'position': index + 1,

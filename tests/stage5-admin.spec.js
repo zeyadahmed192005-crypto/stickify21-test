@@ -49,7 +49,7 @@ test('gallery requires consent and approval before publication and supports unpu
   await page.getByRole('button',{name:'Register photo'}).click();
   const modal=page.locator('#showcase-item-modal');
   await modal.locator('[name=captionEn]').fill('Studio workflow fixture');
-  await modal.locator('[type=file]').setInputFiles('catalog/ANM-15.png');
+  await modal.locator('[type=file]').setInputFiles('assets/_originals/catalog/ANM-15.png');
   await expect(modal.locator('img')).toBeVisible();
   await modal.getByRole('button',{name:'Save submission'}).click();
   const row=page.locator('#showcase-admin-list article').filter({hasText:'Studio workflow fixture'});

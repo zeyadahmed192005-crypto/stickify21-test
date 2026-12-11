@@ -1,3 +1,4 @@
+import { imageSource, renderImage } from './images.js';
 import { CONFIG } from '../config/config.js';
 import { t } from '../i18n/index.js';
 import { escapeHtml } from '../utils/escape.js';
@@ -57,7 +58,7 @@ function artworkBounds(image) {
 
 async function imageForPng(element) {
   if (!element) throw new Error('Missing mockup image');
-  const source=new URL(element.src);
+  const source=new URL(element.src,document.baseURI);
   const image=new Image();
   if (source.origin!==location.origin && ['https:','http:'].includes(source.protocol)) {
     image.crossOrigin='anonymous';
@@ -235,7 +236,7 @@ export function createPreviewStudio(root, getProducts, openPurchase) {
           <button type="button" class="foundation-button" data-preview-action="library" data-empty-preview>${t('studioChooseArtwork')}</button>
           <div id="studio-preview-board" class="preview-board">
             <div class="preview-device">
-              <img class="preview-photo" id="studio-preview-photo" alt="" decoding="async">
+              ${renderImage({record:{image:imageSource({imageKey:'mockup-'+surface},800)||photos[surface].src},width:photos[surface].w,height:photos[surface].h,alt:t(surfaces[surface]),className:'preview-photo',attributes:'id="studio-preview-photo"'})}
             </div>
           </div>
           <p class="studio-note">${t('studioApproximate')}</p>
@@ -274,7 +275,7 @@ export function createPreviewStudio(root, getProducts, openPurchase) {
     const results=root.querySelector('#studio-preview-library');
     results.innerHTML=products.slice(0,limit).map(product=>`
       <button type="button" class="preview-library-item" data-preview-product="${escapeHtml(product.id)}">
-        <span class="preview-library-art">${artwork(product)}</span><span>${escapeHtml(productName(product))}</span>
+        <span class="preview-library-art">${artwork(product,{sizes:'72px',fallbackWidth:240,decorative:true})}</span><span>${escapeHtml(productName(product))}</span>
       </button>`).join('') || '<p>'+t('editorialEmpty')+'</p>';
     root.querySelector('[data-preview-action=more]').hidden=products.length<=limit;
   }
@@ -285,7 +286,11 @@ export function createPreviewStudio(root, getProducts, openPurchase) {
     const image=root.querySelector('#studio-preview-photo');
     if (!image) return;
     const device=image.parentElement;
-    if (image.getAttribute('src')!==photo.src) image.setAttribute('src',photo.src);
+    const source=imageSource({imageKey:'mockup-'+surface},800)||photo.src;
+    if (image.getAttribute('src')!==source) image.setAttribute('src',source);
+    image.alt=t(surfaces[surface]);
+    image.width=photo.w;
+    image.height=photo.h;
     image.alt=t(surfaces[surface]);
     device.style.setProperty('--ratio',ratio(surface));
     root.querySelector('#studio-preview-board').dataset.surface=surface;
@@ -306,7 +311,7 @@ export function createPreviewStudio(root, getProducts, openPurchase) {
       }
       if (el.dataset.productId!==item.productId) {
         el.dataset.productId=item.productId;
-        el.innerHTML='<span class="preview-sticker-art"><span class="preview-sticker-crop">'+artwork(product,{eager:true})+'</span></span>';
+        el.innerHTML='<span class="preview-sticker-art"><span class="preview-sticker-crop">'+artwork(product,{eager:true,sizes:'160px',fallbackWidth:800,decorative:true})+'</span></span>';
         const art=el.querySelector('img');
         if (art && !artBounds.has(product.id)) {
           art.decode().then(()=>{

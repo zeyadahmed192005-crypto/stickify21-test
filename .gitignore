@@ -8,3 +8,4 @@ playwright/.cache/
 production/site-assets/
 production/.wrangler/
 site-build/
+assets/optimized/

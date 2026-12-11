@@ -1,13 +1,13 @@
+import { renderImage, preloadImage, socialImages, imageSource } from '../src/storefront/images.js';
 import { minify } from 'terser';
 import { createHash } from 'node:crypto';
-import { execFileSync } from 'node:child_process';
 import { cp, mkdir, readFile, readdir, rm, unlink, writeFile } from 'node:fs/promises';
 import { resolve, dirname, sep } from 'node:path';
 import { SITE_URL } from '../src/config/site-config.js';
 import { SEED_CATEGORIES, SEED_PRODUCTS, SEED_SHOWCASE } from '../src/data/seed.js';
 import { publicCatalogProducts } from '../src/domain/pricing.js';
 import { POLICY_KEYS } from '../src/domain/editorial.js';
-import { escapeHtml as h, sanitizeUrl } from '../src/utils/escape.js';
+import { escapeHtml as h } from '../src/utils/escape.js';
 import { setLanguage, t } from '../src/i18n/index.js';
 import { card, productName, catalogMoney, artwork } from '../src/storefront/cards.js';
 import { FEATURED_SKUS, filterCatalog, isBookmark, startingPrice } from '../src/storefront/catalog.js';
@@ -19,12 +19,22 @@ const options = Object.fromEntries(process.argv.slice(2).map(value=>value.replac
 const output = resolve(options.out || 'site-build');
 const base = options.base || '/';
 if (!/^\/(?:[\w-]+\/)*$/.test(base)) throw Error('Use a slash-delimited deployment base, such as /stickify21-test/.');
-if (output===resolve('.') || output===resolve('src') || output===resolve('assets')) throw Error('Choose a separate build directory.');
+const within=(path,base)=>path===base || path.startsWith(base+sep);
+if (within(resolve('.'),output) || ['src','assets'].some(folder=>within(output,resolve(folder)))) throw Error('Choose a separate build directory.');
 const template = await readFile('index.html','utf8');
 await mkdir(output,{recursive:true});
-for (const item of ['assets','catalog','src','logo.jpg','app.js']) {
+for (const legacy of ['catalog','assets/_originals','assets/editorial','assets/mockups','assets/responsive','assets/og']){
+  const target=resolve(output,legacy);
+  if(!within(target,output)||target===output) throw Error('Invalid generated asset directory.');
+  await rm(target,{force:true,recursive:true});
+}
+for (const legacy of ['logo.jpg','src/data/images.generated.js']) {
+  await unlink(resolve(output,legacy)).catch(error=>{if(error.code!=='ENOENT') throw error;});
+}
+for (const item of ['assets','src','app.js']) {
   await cp(item,resolve(output,item),{recursive:true,filter:path=>{
     const file=resolve(path).replaceAll('\\','/');
+    if (/\/assets\/(?:_originals|editorial|mockups)(?:\/|$)/.test(file)) return false;
     return !/\/src\/(?:admin(?:\/|$)|domain\/auth\.js$|core\/designPreview\.js$)/.test(file);
   }});
 }
@@ -68,11 +78,7 @@ for(const [pkg,family,name,weights] of fontFamilies){
 }
 await save('assets/build/fonts.css',fontCss.join(''));
 
-const products = publicCatalogProducts(SEED_PRODUCTS,SEED_CATEGORIES).filter(p=>/^[a-z0-9-]+$/i.test(p.sku)).map(p=>({...p,publicResponsiveImage:true}));
-const imageManifest = products.map(p=>({sku:p.sku,image:sanitizeUrl(p.image)}));
-await save('asset-manifest.json',JSON.stringify(imageManifest));
-execFileSync('python',['scripts/build-images.py',output,resolve(output,'asset-manifest.json')],{stdio:'inherit'});
-await unlink(resolve(output,'asset-manifest.json'));
+const products = publicCatalogProducts(SEED_PRODUCTS,SEED_CATEGORIES).filter(p=>/^[a-z0-9-]+$/i.test(p.sku));
 const ids = Object.fromEntries(products.map(p=>[p.id,p.sku]));
 const languagePaths = (lang,path) => '/'+lang+(path==='/'?'/':path);
 const absolute = path => new URL(path,SITE_URL).href;
@@ -143,7 +149,7 @@ function metadata(path,lang,product) {
   const productCopy=lang==='ar'?product?.descAr:product?.descEn;
   const description=product ? ((productCopy || page)+' · '+productKind+' · STICKIFY 21').slice(0,165)
     : (descriptions[path] || descriptions['/policies'])[lang==='ar'?1:0];
-  const image=absolute(product && sanitizeUrl(product.image)?'/assets/og/'+product.sku+'.jpg':'/assets/og/og-default.jpg');
+  const image=absolute('/'+(socialImages[product?.sku]||socialImages.default));
   const url=absolute(pathUrl);
   const tags=[
     '<title>'+h(title)+'</title>',meta('description',description),
@@ -155,7 +161,7 @@ function metadata(path,lang,product) {
     meta('twitter:image',image),meta('twitter:image:alt',page),
   ];
   const structured=path==='/' ? [
-    schema('Organization',{name:'STICKIFY 21',url:absolute('/'),logo:absolute('/logo.jpg'),telephone:'+'+supportNumber().number}),
+    schema('Organization',{name:'STICKIFY 21',url:absolute('/'),logo:absolute('/'+imageSource({imageKey:'logo'},128)),telephone:'+'+supportNumber().number}),
     schema('WebSite',{name:'STICKIFY 21',url:absolute('/'),inLanguage:['ar-EG','en']}),
   ] : [schema('BreadcrumbList',{itemListElement:[
     {'@type':'ListItem',position:1,name:t('navHomeFoundation'),item:absolute(languagePaths(lang,'/'))},
@@ -178,7 +184,7 @@ function pageBody(html,lang,path,product,category) {
   if(path==='/'){
     html=replaceEmpty(html,'store-trust',trust.strip);
     html=replaceEmpty(html,'store-bundle-example',h(bundleExample()));
-    html=replaceEmpty(html,'categories-cards-grid',collectionsHtml(SEED_CATEGORIES,products,labelCollection,true));
+    html=replaceEmpty(html,'categories-cards-grid',collectionsHtml(SEED_CATEGORIES,products,labelCollection));
     const featured=FEATURED_SKUS.map(sku=>products.find(p=>p.sku===sku)).filter(Boolean);
     html=replaceEmpty(html,'featured-grid',featured.map(p=>card(p,[],null,{featured:true})).join('')).replace(/(id="featured-section"[^>]*) hidden/,'$1');
     const reviews=reviewsHtml(lang);
@@ -189,7 +195,7 @@ function pageBody(html,lang,path,product,category) {
   }
   html=html.replace('id="store-home"','id="store-home" hidden');
   if(path==='/catalog'){
-    const cards=filterCatalog(products,{category}).map((p,index)=>card(p,[],null,{eager:index<2})).join('');
+    const cards=filterCatalog(products,{category}).map(p=>card(p,[])).join('');
     return replaceEmpty(html,'products-grid',cards)
       .replace('id="catalog-products-area" class="store-wrap store-catalog" hidden','id="catalog-products-area" class="store-wrap store-catalog"');
   }
@@ -225,10 +231,19 @@ function render(path,lang,product,category='all') {
     link('stylesheet',base+'assets/build/fonts.css')+(lang==='ar'?
       link('preload',base+'assets/build/ibm-plex-sans-arabic-arabic-400-normal.woff2','as="font" type="font/woff2" crossorigin'):'')+'\n');
   html=translate(pageBody(html,lang,path,product,category),lang);
-  html=html.replace(/(<img class="hero-cut[^"]*" src="assets\/editorial\/([A-Z0-9-]+)\.webp")/g,
-    (_,tag,sku)=>tag+' srcset="assets/responsive/hero-'+sku+'-160.webp 160w, assets/responsive/hero-'+sku+'-320.webp 320w" sizes="(max-width: 480px) 160px, 320px"');
-
-  html=html.replaceAll('src="logo.jpg" data-store-logo','src="assets/responsive/logo-96.webp" data-store-logo');
+  const heroSizes='(max-width: 767px) 39vw, (max-width: 1440px) 20vw, 300px';
+  const heroKeys=['ANM-15','TEC-03','MEM-29'];
+  const heroDescriptions=heroKeys.map(sku=>products.find(item=>item.sku===sku)).map(product=>product&&productName(product));
+  if (path==='/') html=html.replace('</head>',preloadImage('hero-ANM-15',heroSizes)+'\n</head>');
+  html=html.replace(/<img class="(hero-cut [^"]+)" src="assets\/editorial\/([A-Z0-9-]+)\.webp"[^>]*>/g,(_,className,sku)=>
+    renderImage({key:'hero-'+sku,alt:heroDescriptions[heroKeys.indexOf(sku)],sizes:heroSizes,
+      fallbackWidth:480,className,eager:path==='/' && sku==='ANM-15',priority:path==='/' && sku==='ANM-15'}));
+  html=html.replace('class="hero-art" aria-hidden="true"','class="hero-art"');
+  html=html.replace(/<img src="logo\.jpg" data-store-logo[^>]*>/g,tag=>renderImage({
+    key:'logo',alt:'STICKIFY 21',sizes:tag.includes('width="44"')?'44px':'36px',fallbackWidth:64,
+    className:tag.includes('width="44"')?'':'h-8 w-auto object-contain',attributes:'data-store-logo',
+  }).replace(/width="\d+" height="\d+"/,tag.includes('width="44"')?'width="44" height="44"':'width="36" height="36"'));
+  html=html.replaceAll('href="logo.jpg"','href="'+imageSource({imageKey:'logo'},64)+'"').replace('type="image/jpeg" rel="apple-touch-icon"','rel="apple-touch-icon"').replace('type="image/jpeg" href="assets/optimized/logo-','type="image/webp" href="assets/optimized/logo-');
   html=html.replace('href="#main-content"','href="'+prefix(path,lang)+'#main-content"');
   return html.replace(/<a\b[^>]*\bhref="(#\/[^"]*|#categories-section)"[^>]*>/g,(tag,hash)=>{
     const attr='href="'+h(routeHref(hash,lang))+'"';
@@ -265,5 +280,10 @@ await save('robots.txt','User-agent: *\nAllow: /\nSitemap: '+absolute('/sitemap.
 await save('.nojekyll','');
 await save('404.html','<!doctype html><html lang="ar" dir="rtl" data-site-base="'+base+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><script src="'+base+'src/core/legacy-routes.js"></script><title>الصفحة غير موجودة | STICKIFY 21</title><main><h1>الصفحة غير موجودة</h1><p lang="en">Page not found</p><a href="'+base+'ar/">الصفحة الرئيسية</a> · <a lang="en" href="'+base+'en/">English home</a></main></html>');
 await save('src/core/product-route-ids.js','export default '+json(ids)+';\n');
-await save('_headers','/assets/build/store-*\n  Cache-Control: public, max-age=31536000, immutable\n/assets/editorial/*\n  Cache-Control: public, max-age=86400\n/assets/responsive/*\n  Cache-Control: public, max-age=86400\n/assets/og/*\n  Cache-Control: public, max-age=86400\n/catalog/*\n  Cache-Control: public, max-age=86400\n');
+const redirects=products.filter(product=>product.imageKey).map(({imageKey})=>
+  '/catalog/'+imageKey+'.png /'+imageSource({imageKey},800)+' 302');
+redirects.push('/logo.jpg /'+imageSource({imageKey:'logo'},128)+' 302');
+await save('_redirects',redirects.join('\n')+'\n');
+await save('assets/og/og-default.jpg',await readFile(socialImages.default));
+await save('_headers','/assets/optimized/*\n  Cache-Control: public, max-age=31536000, immutable\n/assets/build/store-*\n  Cache-Control: public, max-age=31536000, immutable\n/*.html\n  Cache-Control: public, max-age=300\n');
 console.log('Generated '+sitemap.length+' localized indexable pages in '+output);

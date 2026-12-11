@@ -81,7 +81,7 @@
   rotate: -8deg;
   filter: drop-shadow(0 .3rem 0 rgb(23 23 23 / .25));
 }
-.public-about-art img + img { rotate: 8deg; }
+.public-about-art > :nth-child(2) img, .public-about-art > img:nth-child(2) { rotate: 8deg; }
 
 .public-faq { display: grid; gap: var(--space-6); max-inline-size: 50rem; }
 .public-faq details { background: var(--panel); border: 1px solid var(--line); }
@@ -98,3 +98,6 @@
 @media (min-width: 48rem) {
   .public-about { grid-template-columns: 1fr 1fr; }
 }
+
+#prerendered-route .card-plate { min-inline-size:0; overflow:hidden; }
+#prerendered-route .card-plate img { position:absolute; inset:0; inline-size:100%; block-size:100%; object-fit:contain; }

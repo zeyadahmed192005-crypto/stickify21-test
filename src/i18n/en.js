@@ -53,6 +53,8 @@ export const EN = {
   publicCopyCustomerPhoto: "Customer photo",
   publicCopyGalleryEmpty: "No customer photos have been published yet.",
 
+  imageStickerAlt: 'Waterproof vinyl sticker: {name}',
+  imageBookmarkAlt: 'Bookmark artwork: {name}',
   publicReviews: "Customer reviews",
   publicHeroKeyword: 'Waterproof vinyl stickers and bookmarks in Egypt',
   publicB2BTitle: 'Custom printing for universities and businesses',

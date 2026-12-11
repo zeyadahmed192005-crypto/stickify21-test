@@ -1,3 +1,4 @@
+import { renderImage } from './images.js';
 import { CONFIG } from '../config/config.js';
 import { PUBLIC_SITE } from '../config/site-config.js';
 import { t } from '../i18n/index.js';
@@ -5,12 +6,12 @@ import { escapeHtml as text, sanitizeUrl } from '../utils/escape.js';
 import { categoryMatches, startingPrice, storefrontCollections } from './catalog.js';
 import { catalogMoney } from './cards.js';
 
-export function collectionsHtml(categories, products, label, responsive = Boolean(globalThis.document?.documentElement.dataset.siteBase)) {
+export function collectionsHtml(categories, products, label) {
   return storefrontCollections(categories).map(entry => {
     const {id,image,category} = entry;
-    const source = sanitizeUrl(category?.image) || (image ? (responsive?'assets/responsive/collection-':'assets/editorial/')+image+'.webp' : '');
+    const source=sanitizeUrl(category?.image);
     const prices = products.filter(product => categoryMatches(product,id)).map(product => startingPrice(product)).filter(price => price !== null);
-    const art = source ? '<img src="'+text(source)+'" alt="" loading="lazy" decoding="async" width="88" height="88">' : '';
+    const art=renderImage({key:!source&&image?'collection-'+image:'',record:{image:source},alt:'',sizes:'118px',fallbackWidth:240,width:88,height:88,placeholderOnMissing:false});
     const cost = prices.length ? '<small>'+text(t('storePriceFrom')+' '+catalogMoney(Math.min(...prices)))+'</small>' : '';
     return '<a class="collection-tile" href="#/catalog?category='+encodeURIComponent(id)+'">'+art+'<span>'+text(label(entry))+'</span>'+cost+'</a>';
   }).join('');

@@ -1,4 +1,4 @@
-﻿import { CONFIG } from '../config/config.js';
+import { CONFIG } from '../config/config.js';
 import { getLanguage, t, translateGovernorate } from '../i18n/index.js';
 import { escapeHtml } from '../utils/escape.js';
 import { checkoutQuote } from '../domain/commerce.js';
@@ -94,7 +94,7 @@ export function cartLine(item,index,warning,cartQuantity=item.quantity) {
   const print=item.type==='custom_print';
   const unitPrice=moneyToMinor(item.price);
   const linePrice=unitPrice===null?t('storePriceMissing'):moneyMinor(unitPrice*item.quantity);
-  const art=bundle ? (item.items ?? []).slice(0,4).map(part=>artwork(part)).join('') : print?'':artwork(item);
+  const art=bundle ? (item.items ?? []).slice(0,4).map(part=>artwork(part,{sizes:'48px',fallbackWidth:240,decorative:true})).join('') : print?'':artwork(item,{sizes:'96px',fallbackWidth:240});
   return `<article class="buy-cart-item studio-panel" data-buy-index="${index}">
     <div class="buy-cart-art ${bundle?'buy-pack-art':''}">${art || '<span>'+t('studioArtwork')+'</span>'}</div>
     <div class="buy-cart-copy">

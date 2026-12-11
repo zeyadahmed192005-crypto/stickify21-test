@@ -30,7 +30,7 @@ for (const lang of ['en','ar']) {
           expect(dimensions).toEqual([width,width]);
         }
         await page.locator('#buy-reference').fill('QA receipt ref');
-        await page.locator('#checkout-receipt').setInputFiles('catalog/ANM-15.png');
+        await page.locator('#checkout-receipt').setInputFiles('assets/_originals/catalog/ANM-15.png');
         await expect(page.locator('#buy-receipt-preview img')).toBeVisible();
         const receipt=await page.locator('#buy-receipt-preview img').getAttribute('src');
         const coupon=page.locator('#buy-checkout-coupon');

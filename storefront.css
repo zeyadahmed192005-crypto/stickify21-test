@@ -218,3 +218,5 @@ html { scroll-behavior:smooth; }
 @media (max-width:22rem) {
   .hero-lead:lang(ar) { min-block-size:20rem; }
 }
+
+.responsive-image { display:contents; }

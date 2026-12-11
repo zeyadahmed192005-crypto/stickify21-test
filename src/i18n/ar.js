@@ -53,6 +53,8 @@ export const AR = {
   publicCopyCustomerPhoto: "صورة من أحد العملاء",
   publicCopyGalleryEmpty: "لم تُنشر صور من العملاء بعد.",
 
+  imageStickerAlt: 'استيكر فينيل مقاوم للماء: {name}',
+  imageBookmarkAlt: 'تصميم فاصل الكتاب: {name}',
   publicReviews: "آراء العملاء",
   publicHeroKeyword: 'استيكرات فينيل مقاومة للماء وفواصل كتب في مصر',
   publicB2BTitle: 'طباعة مخصصة للجامعات والشركات',

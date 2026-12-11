@@ -1,3 +1,4 @@
+import { renderImage } from './images.js';
 import { PUBLIC_SITE } from '../config/site-config.js';
 import { trustHtml } from './homeContent.js';
 import {CONFIG} from '../config/config.js';
@@ -46,8 +47,8 @@ function about() {
       </div>
     </div>
     <figure class="public-about-art">
-      <img src="assets/editorial/TEC-03.webp" alt="${t('publicCopyTechStickerAlt')}">
-      <img src="assets/editorial/BOK-01.webp" alt="${t('publicCopyBookmarkAlt')}">
+      ${renderImage({key:'TEC-03',alt:t('publicCopyTechStickerAlt'),sizes:'(max-width:600px) 40vw, 280px'})}
+      ${renderImage({key:'BOK-01',alt:t('publicCopyBookmarkAlt'),sizes:'(max-width:600px) 40vw, 280px'})}
     </figure>
   </div>
   <div class="public-card-grid">
@@ -196,7 +197,7 @@ export function galleryPhotos(records) {
       const caption = local(item.captionEn || item.captionAr,item.captionAr || item.captionEn);
       const alt = caption || t('publicCopyCustomerPhoto');
       return `<figure class="public-photo showcase-item">
-        <img src="${text(image)}" alt="${text(alt)}" loading="lazy" decoding="async" width="320" height="320">
+        ${renderImage({record:{image},alt,sizes:'(max-width:600px) 46vw, 320px'})}
         ${caption ? '<figcaption>'+text(caption)+'</figcaption>' : ''}
       </figure>`;
     }).join('');

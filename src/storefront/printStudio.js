@@ -1,3 +1,4 @@
+import { renderImage } from './images.js';
 import { t, getLanguage } from '../i18n/index.js';
 import { escapeHtml } from '../utils/escape.js';
 import { generateIdempotencyKey } from '../utils/ids.js';
@@ -97,7 +98,7 @@ export function createPrintStudio(root, getSettings, commit) {
   function updateArt() {
     root.querySelector('#studio-artwork-preview').innerHTML=artwork?`
       <div class="print-artwork">
-        <img src="${escapeHtml(artwork.url)}" alt="">
+        ${renderImage({record:{image:artwork.url},alt:'',width:320,height:144})}
         <div><strong>${escapeHtml(artwork.name)}</strong><p><bdi>${artwork.kind.toUpperCase()} · ${(artwork.file.size/1024).toFixed(1)} KB · ${artwork.width} × ${artwork.height} px</bdi></p>
           <button type="button" class="foundation-button" data-print-remove>${t('studioRemove')}</button></div>
       </div>`:'';

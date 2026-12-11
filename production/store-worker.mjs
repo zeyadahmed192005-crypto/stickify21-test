@@ -1,4 +1,5 @@
 import { WorkerEntrypoint } from 'cloudflare:workers';
+import { imageSource } from '../src/storefront/images.js';
 import { CONFIG } from '../src/config/config.js';
 import { LiveStoreRecords } from './records.mjs';
 import ownerPage from './owner.html';
@@ -47,6 +48,11 @@ export default {
       catch {return fail('buySaveError',503);}
     }
     if (!['GET','HEAD'].includes(request.method) || /^\/src\/(?:admin(?:\/|$)|domain\/auth\.js$|core\/designPreview\.js$)/i.test(pathname)) return fail('Not found.',404);
+    const oldArtwork=/^\/catalog\/([a-z0-9-]+)\.png$/i.exec(pathname)?.[1];
+    if (oldArtwork || pathname==='/logo.jpg') {
+      const image=imageSource({imageKey:oldArtwork?.toUpperCase() || 'logo'},oldArtwork?800:128);
+      if(image) return Response.redirect(new URL('/'+image,url),302);
+    }
     const trackingLink=/^(\/(?:ar|en))?\/track\/([a-z0-9-]+)\/?$/i.exec(pathname);
     if (trackingLink) {
       const destination=new URL((trackingLink[1] || '/ar')+'/track',url);
@@ -80,7 +86,7 @@ export default {
     const asset=await env.ASSETS.fetch(request);
     if (!asset.ok || !pathname.startsWith('/assets/')) return asset;
     const response=new Response(asset.body,asset);
-    response.headers.set('Cache-Control',/^\/assets\/build\/store-[a-f0-9]{12}\.css$/.test(pathname)
+    response.headers.set('Cache-Control',(/^\/assets\/build\/store-[a-f0-9]{12}\.css$/.test(pathname)||pathname.startsWith('/assets/optimized/'))
       ? 'public, max-age=31536000, immutable' : 'public, max-age=86400');
     return response;
   },

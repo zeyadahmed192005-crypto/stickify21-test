@@ -7,16 +7,19 @@
   "scripts": {
     "build:css": "tailwindcss -i ./styles.css -o ./dist/styles.css --minify",
     "watch:css": "tailwindcss -i ./styles.css -o ./dist/styles.css --watch",
-    "pretest": "npm run build:css",
+    "pretest": "npm run build:css && npm run images",
     "test": "playwright test",
-    "serve": "npm run build:css && python scripts/server.py 3000",
-    "build:site": "npm run build:css && node scripts/build-site.mjs"
+    "serve": "npm run build:css && npm run images && python scripts/server.py 3000",
+    "build:site": "npm run build:css && npm run images && node scripts/build-site.mjs",
+    "images": "node scripts/optimize-images.mjs",
+    "check:images": "node scripts/check-images.mjs"
   },
   "devDependencies": {
     "@fontsource-variable/space-grotesk": "^5.3.1",
     "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
     "@playwright/test": "^1.55.1",
     "serve": "^14.2.1",
+    "sharp": "^0.35.6",
     "tailwindcss": "^3.4.1",
     "terser": "^5.51.4"
   }
